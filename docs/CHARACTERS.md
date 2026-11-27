@@ -2,6 +2,8 @@
 
 ![Prévia](personagens.png)
 
+Os retratos da tela de seleção vêm das fotos enviadas (`public/assets/characters/*-avatar.png`); apague o arquivo para voltar ao retrato desenhado por código.
+
 Há 7 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
 Nomes, descrições, atributos e falas são **provisórios**. O visual foi desenhado a partir das fotos
 (boné, cabelo, barba, óculos, roupas). Na foto em preto e branco (Heros), as cores foram escolhidas.
