@@ -1,6 +1,9 @@
 # Áudio
 
-Sem arquivos, tudo é sintetizado em tempo real (efeitos, música e um "balbucio" com balão de fala).
+Sem arquivos, efeitos e música são sintetizados. As falas usam a **voz do próprio aparelho** (Web Speech API),
+em pt-BR (o bordão do Jaques em es-ES), com o tom ajustado por `voicePitch`. O timbre varia entre aparelhos e
+não imita a pessoa. Se o navegador não tiver essa função ou o idioma, toca um "balbucio" sintetizado.
+Um arquivo gravado sempre tem prioridade.
 
 ## Vozes
 Coloque em `public/assets/audio/voices/<id>/<evento>-<n>.mp3`, por exemplo `voices/rob/victory-1.mp3`.

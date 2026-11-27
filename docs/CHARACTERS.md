@@ -14,7 +14,7 @@ Descrições e atributos são **provisórios**.
 | José | `jose` | Bota fogo em tudo! |
 | Aguiar | `bri` | Como se fosse normal! |
 | Leandro | `leandro` | Eu filmo de trás pra frente! |
-| Heros | `heros` | a definir |
+| Heros | `heros` | Nazarento você, né? |
 | Toom | `toom` | a definir |
 
 O campo `catchphrase` vira a fala de seleção (`select-1`), início (`level-start-1`) e vitória (`victory-1`)

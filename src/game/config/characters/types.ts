@@ -2,7 +2,7 @@ export const AUDIO_EVENTS = ['select', 'levelStart', 'shoot', 'damage', 'enemyDe
 export type AudioEvent = (typeof AUDIO_EVENTS)[number];
 
 /** `file` é relativo a public/. Sem arquivo (ou ausente no build), toca um som sintetizado e mostra `text`. */
-export interface VoiceLine { file?: string; text?: string }
+export interface VoiceLine { file?: string; text?: string; /** Idioma da voz do aparelho (padrão pt-BR). */ lang?: string }
 
 export const ANIMATION_NAMES = ['idle', 'walk', 'run', 'jump', 'crouch', 'shoot', 'crouchShoot', 'hurt', 'death'] as const;
 export type AnimationName = (typeof ANIMATION_NAMES)[number];

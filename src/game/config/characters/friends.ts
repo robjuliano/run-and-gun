@@ -14,6 +14,8 @@ export const JAQUES = defineCharacter({
   id: 'jaques', name: 'Jaques', catchphrase: 'Lo necesito!', description: 'Careca reluzente, barba de respeito.', voicePitch: 0.8, maxHealth: 120, walkSpeed: 80, runSpeed: 135,
   look: { ...DARK, skin: '#dfa583', hair: '#4a2c1c', hairStyle: 'bald', shirt: '#5f8a34', accent: '#1d2a14', emblem: '#17210f', sleeves: '#5a5560', beard: { color: '#6b4630', tip: '#a9a49c', length: 8 } },
 });
+// O bordão do Jaques é em espanhol.
+for (const line of Object.values(JAQUES.audio).flat()) if (line.text === JAQUES.catchphrase) line.lang = 'es-ES';
 export const JOSE = defineCharacter({
   id: 'jose', name: 'José', catchphrase: 'Bota fogo em tudo!', description: 'Cachos ao vento e moletom estiloso.', runSpeed: 155, maxHealth: 95,
   look: { ...DARK, skin: '#cf906a', hair: '#4b2f1c', hairStyle: 'curly', shirt: '#6e2a24', sleeves: '#6e2a24', accent: '#f08a1d', emblem: '#f08a1d', beard: { color: '#8a5326', tip: '#a98a6a', length: 6 } },
@@ -23,7 +25,7 @@ export const BRI = defineCharacter({
   look: { ...DARK, skin: '#c98e6c', hair: '#6d625c', hairStyle: 'short', shirt: '#1f1d24', accent: '#e8e4da', emblem: '#d8d4cc', wide: true, cap: { color: '#a9a8a2', brim: '#23503a' }, beard: { color: '#8f8a86', tip: '#e4e0d8', length: 6 } },
 });
 export const HEROS = defineCharacter({
-  id: 'heros', name: 'Heros', description: 'Óculos, boné e trilha sonora pesada.', damage: 11, fireCooldown: 0.19,
+  id: 'heros', name: 'Heros', catchphrase: 'Nazarento você, né?', description: 'Óculos, boné e trilha sonora pesada.', damage: 11, fireCooldown: 0.19,
   look: { ...DARK, skin: '#d6a083', hair: '#4a3c34', hairStyle: 'short', shirt: '#2a2830', vest: '#4d6a8c', sleeves: '#4d6a8c', accent: '#d8d8d8', wide: true, cap: { color: '#8c8c92', brim: '#d5d2cc' }, beard: { color: '#5c4a40', tip: '#a8a29a', length: 8 }, glasses: 'clear' },
 });
 export const LEANDRO = defineCharacter({

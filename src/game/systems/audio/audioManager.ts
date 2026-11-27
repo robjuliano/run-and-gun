@@ -4,6 +4,7 @@ import type { AudioEvent } from '../../config/characters/types';
 import type { Settings } from '../../utils/settings';
 import { VoiceDirector, type VoiceChoice } from './voiceDirector';
 import type { SfxName } from './eventMap';
+import { Speech } from './speech';
 
 type Channel = 'music' | 'sfx' | 'voice';
 export type MusicTrack = 'level' | 'boss';
@@ -22,6 +23,8 @@ export class AudioManager {
   private buffers = new Map<string, AudioBuffer | null>();
   private director!: VoiceDirector;
   private voiceNodes: AudioScheduledSourceNode[] = [];
+  private speech = new Speech();
+  private voiceRequest = 0;
   private lastSfx = new Map<SfxName, number>();
   private track: MusicTrack | null = null;
   private musicTimer: number | undefined;
@@ -82,26 +85,50 @@ export class AudioManager {
     });
   }
 
+  /** Ordem de preferência: arquivo gravado, voz do aparelho, balbucio sintetizado. */
   voice(event: AudioEvent): VoiceChoice | null {
     const choice = this.director?.request(event, this.clock());
     if (!choice) return null;
     if (choice.interrupt) this.stopVoices();
-    if (this.settings.subtitles && choice.line.text) this.onSubtitle(choice.line.text);
-    const ctx = this.ctx;
-    if (!ctx || this.settings.voice <= 0) return choice;
-    void this.load(choice.line.file).then((buffer) => {
-      if (buffer) { this.director.setDuration(this.clock(), buffer.duration); this.voiceNodes.push(this.playBuffer(buffer, 'voice')); return; }
-      // Voz provisória: "balbucio" sintetizado.
-      const syllables = Math.min(6, Math.max(2, Math.round((choice.line.text?.length ?? 8) / 4)));
-      for (let i = 0; i < syllables; i++) {
-        const base = (170 + ((i * 67 + choice.index * 41) % 130)) * this.pitch;
-        this.voiceNodes.push(this.tone('voice', base, base * 0.8, ctx.currentTime + i * 0.09, 0.075, 'square', 0.09));
-      }
+    const { text, file, lang } = choice.line;
+    if (this.settings.subtitles && text) this.onSubtitle(text);
+    if (this.settings.voice <= 0) return choice;
+    const request = ++this.voiceRequest;
+    // Estimativa de duração para não sobrepor falas.
+    if (text) this.director.setDuration(this.clock(), 0.6 + text.length * 0.07);
+    const speak = () => {
+      const spoken = !!text && this.speech.speak(text, {
+        lang: lang ?? 'pt-BR', pitch: this.pitch, volume: this.settings.voice,
+        onEnd: () => this.director.setDuration(this.clock(), 0),
+        onFail: () => this.babble(choice),
+      });
+      if (!spoken) this.babble(choice);
+    };
+    const hasFile = !!file && !!this.assets.url(file);
+    // Sem arquivo, fala na hora (alguns celulares exigem que seja logo após o toque).
+    if (!hasFile || !this.ctx) { speak(); return choice; }
+    void this.load(file).then((buffer) => {
+      if (request !== this.voiceRequest) return;
+      if (!buffer) { speak(); return; }
+      this.director.setDuration(this.clock(), buffer.duration);
+      this.voiceNodes.push(this.playBuffer(buffer, 'voice'));
     });
     return choice;
   }
 
-  private stopVoices(): void {
+  private babble(choice: VoiceChoice): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const syllables = Math.min(6, Math.max(2, Math.round((choice.line.text?.length ?? 8) / 4)));
+    for (let i = 0; i < syllables; i++) {
+      const base = (170 + ((i * 67 + choice.index * 41) % 130)) * this.pitch;
+      this.voiceNodes.push(this.tone('voice', base, base * 0.8, ctx.currentTime + i * 0.09, 0.075, 'square', 0.09));
+    }
+  }
+
+  stopVoices(): void {
+    this.voiceRequest++;
+    this.speech.stop();
     for (const node of this.voiceNodes) { try { node.stop(); } catch { /* já parou */ } }
     this.voiceNodes = [];
   }
@@ -133,7 +160,7 @@ export class AudioManager {
     });
   }
 
-  suspend(): void { void this.ctx?.suspend().catch(() => {}); }
+  suspend(): void { this.stopVoices(); void this.ctx?.suspend().catch(() => {}); }
   resume(): void { void this.ctx?.resume().catch(() => {}); }
 
   private tone(channel: Channel, from: number, to: number, at: number, length: number, wave: OscillatorType, volume: number): OscillatorNode {

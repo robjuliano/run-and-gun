@@ -97,6 +97,7 @@ export class App {
     this.sim = null;
     this.renderer.reset();
     this.setScene('menu');
+    this.audio.stopVoices();
     this.audio.playMusic(null);
     this.screens.main();
   }
@@ -129,6 +130,7 @@ export class App {
   pause(): void {
     if (this.scene !== 'playing') return;
     this.setScene('paused');
+    this.audio.stopVoices();
     this.screens.pause();
   }
 

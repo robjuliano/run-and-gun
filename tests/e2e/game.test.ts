@@ -164,6 +164,26 @@ test('arquivos personalizados substituem os provisórios', async () => {
   await context.close();
 });
 
+test('sem arquivo gravado, o aparelho fala o bordão', async () => {
+  const context = await browser.newContext();
+  await context.addInitScript(`
+    window.__spoken = [];
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [{ lang: 'pt-BR' }, { lang: 'es-ES' }], cancel() {},
+      speak(u) { window.__spoken.push([u.text, u.lang]); },
+    } });
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } set voice(v) {} };
+  `);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base);
+  await page.waitForSelector('body[data-ready]');
+  await click(page, 'select');
+  await click(page, 'pick-jaques'); await click(page, 'pick-bri');
+  assert.deepEqual(await page.evaluate('window.__spoken'), [['Lo necesito!', 'es-ES'], ['Como se fosse normal!', 'pt-BR']]);
+  await context.close();
+});
+
 function silentWav(): Buffer {
   const samples = 800, b = Buffer.alloc(44 + samples * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + samples * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
