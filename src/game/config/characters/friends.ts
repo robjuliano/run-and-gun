@@ -36,3 +36,7 @@ export const TOOM = defineCharacter({
   id: 'toom', name: 'Toom', description: 'Colete jeans cheio de patches e coturno.', fireCooldown: 0.17, damage: 10, maxHealth: 95,
   look: { ...DARK, skin: '#d79c78', hair: '#2e1e16', hairStyle: 'short', shirt: '#1c1a22', vest: '#43607f', sleeves: '#24222a', accent: '#e8a52e', emblem: '#d8342a', headband: '#2b3550', cap: { color: '#232c45', brim: '#171d30', patch: '#c9772e' }, beard: { color: '#3a2418', length: 4 } },
 });
+export const BABU = defineCharacter({
+  id: 'babu', name: 'Babu', catchphrase: 'IA pra mim é lixo!', description: 'Boné, colar de contas e opinião forte.', runSpeed: 150,
+  look: { ...DARK, skin: '#c4845e', hair: '#1f1714', hairStyle: 'short', shirt: '#232c4a', accent: '#35b6e8', emblem: '#35b6e8', cap: { color: '#272830', brim: '#15161d' }, beard: { color: '#221a17', tip: '#4c4542', length: 5 } },
+});

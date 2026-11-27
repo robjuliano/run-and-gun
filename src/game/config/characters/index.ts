@@ -1,9 +1,9 @@
-import { BRI, HEROS, JAQUES, JOSE, LEANDRO, ROB, TOOM } from './friends';
+import { BABU, BRI, HEROS, JAQUES, JOSE, LEANDRO, ROB, TOOM } from './friends';
 import { ROOKIE } from './rookie';
 import { ANIMATION_NAMES, AUDIO_EVENTS, type CharacterConfig } from './types';
 
 /** Para adicionar um personagem: crie o arquivo de configuração e inclua-o nesta lista. */
-export const CHARACTERS: CharacterConfig[] = [ROB, JAQUES, JOSE, BRI, HEROS, LEANDRO, TOOM, ROOKIE];
+export const CHARACTERS: CharacterConfig[] = [ROB, JAQUES, JOSE, BRI, HEROS, LEANDRO, TOOM, BABU, ROOKIE];
 export const DEFAULT_CHARACTER_ID = ROB.id;
 
 export function getCharacter(id: string): CharacterConfig {
