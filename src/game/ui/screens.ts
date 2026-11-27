@@ -58,8 +58,9 @@ export class Screens {
     this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: name !== 'select' }); }, focusDelay);
   }
 
-  main(): void {
+  main(playerName = ''): void {
     this.show('menu', true, 0, el('h1', {}, 'FIRE BEARD'), el('p', {}, 'Run and gun entre amigos'),
+      ...(playerName ? [el('p', { class: 'player' }, `Jogador: ${playerName}`)] : []),
       el('div', { class: 'menu' },
         this.button('Jogar', 'play', () => this.actions.play()),
         this.button('Selecionar personagem', 'select', () => this.actions.open('select')),
@@ -126,7 +127,8 @@ export class Screens {
   }
 
   ranking(name: string): void {
-    this.show('ranking', true, 0, el('h2', {}, 'Ranking'), this.nameForm(name, 'Salvar'),
+    const hint = name ? `Jogando como ${name}. Partidas com pontos entram sozinhas.` : 'Salve seu nome e jogue: partidas com pontos entram no ranking.';
+    this.show('ranking', true, 0, el('h2', {}, 'Ranking'), this.nameForm(name, 'Salvar'), el('p', { class: 'hint', 'data-name-hint': '' }, hint),
       el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, 'Carregando...')),
       el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
   }
@@ -170,8 +172,11 @@ export class Screens {
   /** Mostra o nome como salvo (some o formulário). */
   nameSaved(name: string): void {
     const form = this.root.querySelector('.name-form');
-    if (this.current === 'ranking') this.root.querySelector<HTMLInputElement>('#player-name')!.value = name;
-    else form?.remove();
+    if (this.current === 'ranking') {
+      this.root.querySelector<HTMLInputElement>('#player-name')!.value = name;
+      const hint = this.root.querySelector('[data-name-hint]');
+      if (hint) hint.textContent = `✔ Nome salvo: ${name}. Agora jogue e faça pontos para aparecer aqui.`;
+    } else form?.remove();
   }
 
   private restartButton(won: boolean): HTMLButtonElement {

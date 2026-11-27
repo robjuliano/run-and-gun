@@ -103,7 +103,7 @@ export class App {
     this.setScene('menu');
     this.audio.stopVoices();
     this.audio.playMusic(null);
-    this.screens.main();
+    this.screens.main(this.settings.playerName);
   }
 
   open(name: 'select' | 'settings' | 'controls' | 'ranking'): void {

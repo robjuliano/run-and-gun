@@ -54,3 +54,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .ranking td:nth-child(4), .ranking th:nth-child(4), .ranking td:nth-child(5), .ranking th:nth-child(5) { text-align: right; }
 .ranking tr.mine td { color: var(--accent); }
 .ranking .note { color: var(--accent); margin-bottom: 6px; }
+.hint, .player { color: var(--accent); }
