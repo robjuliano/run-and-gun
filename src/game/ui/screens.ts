@@ -59,7 +59,7 @@ export class Screens {
   }
 
   main(): void {
-    this.show('menu', true, 0, el('h1', {}, 'QUEBRADA EM CHAMAS'), el('p', {}, 'Run and gun entre amigos'),
+    this.show('menu', true, 0, el('h1', {}, 'FIRE BEARD'), el('p', {}, 'Run and gun entre amigos'),
       el('div', { class: 'menu' },
         this.button('Jogar', 'play', () => this.actions.play()),
         this.button('Selecionar personagem', 'select', () => this.actions.open('select')),

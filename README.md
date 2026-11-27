@@ -1,4 +1,4 @@
-# Quebrada em Chamas
+# Fire Beard
 
 Run and gun 2D casual, jogável no navegador (computador e celular), com personagens do grupo.
 
