@@ -1,0 +1,119 @@
+import { CHARACTERS } from '../config/characters';
+import { DIFFICULTIES } from '../config/difficulty';
+import { formatTime } from '../render/hud';
+import type { GameState } from '../types';
+import type { Settings } from '../utils/settings';
+
+export interface MenuActions {
+  play(): void; menu(): void; restart(): void; resume(): void;
+  open(screen: 'select' | 'settings' | 'controls'): void;
+  selectCharacter(id: string): void; changeSettings(patch: Partial<Settings>): void; uiSound(): void;
+}
+
+type Child = Node | string;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+/** Telas em HTML sobre o canvas: responsivas, acessíveis por teclado e toque. */
+export class Screens {
+  current: string | null = null;
+  private timer: number | undefined;
+
+  constructor(private root: HTMLElement, private actions: MenuActions) {
+    window.addEventListener('keydown', (e) => {
+      if (!this.current) return;
+      if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      const delta = ['ArrowDown', 'KeyS'].includes(e.code) ? 1 : ['ArrowUp', 'KeyW'].includes(e.code) ? -1 : 0;
+      if (!delta) return;
+      e.preventDefault();
+      const buttons = [...this.root.querySelectorAll('button')];
+      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      buttons[(index + delta + buttons.length) % buttons.length]?.focus();
+    });
+  }
+
+  hide(): void { window.clearTimeout(this.timer); this.current = null; this.root.replaceChildren(); (document.activeElement as HTMLElement | null)?.blur(); }
+
+  private button(label: string, id: string, onClick: () => void): HTMLButtonElement {
+    const b = el('button', { type: 'button', 'data-action': id }, label);
+    b.addEventListener('click', () => { this.actions.uiSound(); onClick(); });
+    return b;
+  }
+
+  private show(name: string, solid: boolean, focusDelay: number, ...children: Child[]): void {
+    this.hide();
+    this.current = name;
+    this.root.append(el('section', { class: `screen${solid ? ' solid' : ''}`, 'data-screen': name }, ...children));
+    // Nas telas de fim, os botões esperam um instante para não serem acionados sem querer.
+    const buttons = [...this.root.querySelectorAll('button')];
+    if (focusDelay) for (const b of buttons) b.disabled = true;
+    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true]') ?? buttons[0])?.focus({ preventScroll: name !== 'select' }); }, focusDelay);
+  }
+
+  main(): void {
+    this.show('menu', true, 0, el('h1', {}, 'QUEBRADA EM CHAMAS'), el('p', {}, 'Run and gun entre amigos'),
+      el('div', { class: 'menu' },
+        this.button('Jogar', 'play', () => this.actions.play()),
+        this.button('Selecionar personagem', 'select', () => this.actions.open('select')),
+        this.button('Configurações', 'settings', () => this.actions.open('settings')),
+        this.button('Controles', 'controls', () => this.actions.open('controls'))));
+  }
+
+  select(selected: string, portrait: (id: string) => HTMLElement): void {
+    const cards = CHARACTERS.map((c) => {
+      const pick = this.button(c.id === selected ? '✔ Selecionado' : 'Selecionar', `pick-${c.id}`, () => this.actions.selectCharacter(c.id));
+      pick.setAttribute('aria-pressed', String(c.id === selected));
+      return el('div', { class: 'card char' }, portrait(c.id), el('div', {}, el('h2', {}, c.name), el('p', {}, c.description),
+        el('p', {}, `Vida ${c.maxHealth} · Velocidade ${c.walkSpeed}/${c.runSpeed} · Dano ${c.damage}`), pick));
+    });
+    this.show('select', true, 0, el('h2', {}, 'Escolha seu personagem'), el('div', { class: 'roster' }, ...cards), el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+  }
+
+  settings(settings: Settings): void {
+    const slider = (label: string, key: 'music' | 'sfx' | 'voice') => {
+      const input = el('input', { type: 'range', min: '0', max: '100', step: '5', id: key, value: String(Math.round(settings[key] * 100)) });
+      const out = el('span', {}, `${input.value}%`);
+      input.addEventListener('input', () => { out.textContent = `${input.value}%`; this.actions.changeSettings({ [key]: Number(input.value) / 100 }); });
+      return el('div', { class: 'slider' }, el('label', { for: key }, label), input, out);
+    };
+    const subtitles: HTMLButtonElement = this.button('', 'subtitles', () => {
+      settings.subtitles = !settings.subtitles; this.actions.changeSettings({ subtitles: settings.subtitles }); label();
+    });
+    const label = () => { subtitles.textContent = `Balões de fala: ${settings.subtitles ? 'SIM' : 'NÃO'}`; };
+    label();
+    this.show('settings', true, 0, el('h2', {}, 'Configurações'),
+      el('div', { class: 'card' }, slider('Música', 'music'), slider('Efeitos', 'sfx'), slider('Vozes', 'voice'), el('p', {}, `Dificuldade: ${DIFFICULTIES.normal.label}`)),
+      el('div', { class: 'menu' }, subtitles, this.button('Voltar', 'back', () => this.actions.menu())));
+  }
+
+  controls(): void {
+    const row = (a: string, k: string, t: string) => el('tr', {}, el('td', {}, a), el('td', {}, k), el('td', {}, t));
+    this.show('controls', true, 0, el('h2', {}, 'Controles'),
+      el('div', { class: 'card' }, el('table', {}, row('Ação', 'Teclado', 'Toque'), row('Mover', 'A/D ◀ ▶', '◀ ▶'), row('Correr', 'Shift', 'toque 2x'),
+        row('Pular', 'W ▲', 'PULO'), row('Agachar', 'S ▼', '▼'), row('Atirar', 'Espaço', 'FOGO'), row('Pausar', 'ESC', 'II'), row('Descer', 'S + W', '▼ + PULO'))),
+      el('p', {}, 'Tiro rosa baixo: pule. Tiro alto: agache.'),
+      el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+  }
+
+  pause(): void {
+    this.show('pause', false, 0, el('h2', {}, 'Pausa'), el('div', { class: 'menu' },
+      this.button('Continuar', 'resume', () => this.actions.resume()),
+      this.button('Reiniciar fase', 'restart', () => this.actions.restart()),
+      this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+  }
+
+  result(state: GameState): void {
+    const won = state.status === 'victory';
+    const row = (a: string, b: string) => el('tr', {}, el('td', {}, a), el('td', {}, b));
+    const rows = [row('Pontuação', String(state.score))];
+    if (won) rows.push(row('Inimigos derrotados', String(state.kills)), row('Tempo', formatTime(state.time)));
+    this.show(won ? 'victory' : 'defeat', false, 700, el('h2', {}, won ? 'VITÓRIA!' : 'VOCÊ CAIU'), el('div', { class: 'card' }, el('table', {}, ...rows)),
+      el('div', { class: 'menu' }, this.button(won ? 'Jogar novamente' : 'Tentar novamente', 'restart', () => this.actions.restart()),
+        this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+  }
+}

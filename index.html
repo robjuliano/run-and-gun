@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Quebrada em Chamas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script src="game.js" defer></script>
+</head>
+<body>
+<main id="app">
+  <canvas id="game" width="960" height="540" aria-label="Área do jogo"></canvas>
+  <div id="touch" class="hidden">
+    <div class="pad left">
+      <button data-btn="left" aria-label="Esquerda">◀</button>
+      <button data-btn="right" aria-label="Direita">▶</button>
+    </div>
+    <div class="pad right">
+      <button data-btn="crouch" aria-label="Agachar" class="small">▼</button>
+      <button data-btn="jump" aria-label="Pular">PULO</button>
+      <button data-btn="fire" aria-label="Atirar" class="fire">FOGO</button>
+    </div>
+  </div>
+  <button id="pause-btn" class="hidden" aria-label="Pausar">II</button>
+  <div id="ui"></div>
+  <div id="rotate" class="hidden"><p>Gire o aparelho para a horizontal</p><button id="rotate-skip">Jogar assim mesmo</button></div>
+</main>
+</body>
+</html>

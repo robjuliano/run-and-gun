@@ -1,0 +1,188 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
+import { serve } from '../../scripts/serve.mjs';
+
+let browser: Browser;
+let server: Awaited<ReturnType<typeof serve>>;
+let base = '';
+const errors: string[] = [];
+const SHOTS = 'test-results';
+
+before(async () => {
+  await mkdir(SHOTS, { recursive: true });
+  server = await serve('dist', 0, true);
+  base = `http://localhost:${(server.address() as { port: number }).port}/?debug`;
+  const system = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
+  browser = await chromium.launch(existsSync(system) ? { executablePath: system } : {});
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function open(options: BrowserContextOptions = { viewport: { width: 1280, height: 720 } }, query = ''): Promise<Page> {
+  const page = await (await browser.newContext(options)).newPage();
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  await page.goto(base + query);
+  await page.waitForSelector('body[data-ready]');
+  return page;
+}
+const click = (page: Page, action: string) => page.click(`[data-action="${action}"]`);
+const screen = (page: Page, name: string) => page.waitForSelector(`[data-screen="${name}"]`, { timeout: 90_000 });
+const player = (page: Page) => page.evaluate(() => ({ ...window.__game!.sim!.state.players[0]! }));
+const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+test('inicializa e navega pelos menus', async () => {
+  const page = await open();
+  await screen(page, 'menu'); await shot(page, '01-menu');
+  await click(page, 'select'); await screen(page, 'select'); await shot(page, '02-personagens');
+  await click(page, 'pick-jaques'); await screen(page, 'select');
+  assert.equal(await page.getAttribute('[data-action="pick-jaques"]', 'aria-pressed'), 'true');
+  await page.keyboard.press('Escape'); await screen(page, 'menu');
+  await click(page, 'settings'); await screen(page, 'settings');
+  await page.fill('#music', '20');
+  assert.equal(await page.evaluate(() => window.__game!.settings.music), 0.2);
+  await shot(page, '03-config'); await click(page, 'back');
+  await click(page, 'controls'); await screen(page, 'controls'); await shot(page, '04-controles'); await click(page, 'back');
+  await click(page, 'play');
+  assert.equal(await page.evaluate(() => window.__game!.sim!.state.players[0]!.characterId), 'jaques');
+  await page.context().close();
+});
+
+test('teclado: andar, correr, pular, agachar, atirar, pausar e reiniciar', async () => {
+  const page = await open();
+  await click(page, 'play');
+  const start = await player(page);
+  await page.keyboard.down('d'); await page.waitForTimeout(600);
+  const walked = await player(page); assert.ok(walked.x > start.x + 30);
+  await page.keyboard.down('Shift'); await page.waitForTimeout(150);
+  assert.equal((await player(page)).running, true);
+  await page.keyboard.up('Shift'); await page.keyboard.up('d');
+  await page.keyboard.down('w'); await page.waitForTimeout(220);
+  assert.ok((await player(page)).y < start.y - 20); await page.keyboard.up('w'); await page.waitForTimeout(700);
+  await page.keyboard.down('s'); await page.waitForTimeout(150);
+  assert.equal((await player(page)).crouching, true); await page.keyboard.up('s');
+  await page.keyboard.down('Space'); await page.keyboard.down('d'); await page.waitForTimeout(250);
+  assert.ok(await page.evaluate(() => window.__game!.sim!.state.projectiles.some((p) => p.active)));
+  await shot(page, '05-jogando');
+  await page.keyboard.up('Space'); await page.keyboard.up('d');
+  await page.keyboard.press('Escape'); await screen(page, 'pause'); await shot(page, '06-pausa');
+  const frozen = await page.evaluate(() => window.__game!.sim!.state.time);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.__game!.sim!.state.time), frozen);
+  await click(page, 'resume'); await page.waitForTimeout(200);
+  assert.ok(await page.evaluate(() => window.__game!.sim!.state.time) > frozen);
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Escape'); await click(page, 'restart'); }
+  await page.waitForTimeout(1000);
+  const after = await page.evaluate(() => ({ time: window.__game!.sim!.state.time, x: window.__game!.sim!.state.players[0]!.x }));
+  assert.ok(after.time > 0.5 && after.time < 1.4, `sem laço duplicado: ${after.time}`);
+  assert.equal(after.x, 60);
+  await page.keyboard.press('Escape'); await click(page, 'menu'); await screen(page, 'menu');
+  await page.context().close();
+});
+
+test('derrota e nova tentativa', async () => {
+  const page = await open();
+  await click(page, 'play');
+  await page.evaluate(() => { const g = window.__game!; g.speed = 8; const p = g.sim!.state.players[0]!; p.health = 1; p.x = 700; });
+  await screen(page, 'defeat'); await page.waitForTimeout(800); await shot(page, '07-derrota');
+  await click(page, 'restart');
+  assert.equal((await player(page)).health, 100);
+  await page.context().close();
+});
+
+test('partida completa no navegador até a vitória', async () => {
+  const page = await open();
+  await click(page, 'play');
+  // O bot envia os mesmos comandos que o teclado, em velocidade acelerada.
+  await page.evaluate(() => {
+    const g = window.__game!;
+    g.sim!.state.seed = 2; g.autopilot = g.bot; g.speed = 4;
+  });
+  await page.waitForFunction(() => (window.__game!.sim?.state.players[0]!.x ?? 0) > 2600, null, { timeout: 90_000 });
+  await shot(page, '08-meio-da-fase');
+  await page.waitForFunction(() => window.__game!.sim!.state.boss.mode === 'attack', null, { timeout: 90_000 });
+  await page.evaluate(() => { window.__game!.speed = 1; }); await page.waitForTimeout(500); await shot(page, '09-chefao');
+  await page.evaluate(() => { window.__game!.speed = 4; });
+  await screen(page, 'victory'); await page.waitForTimeout(800); await shot(page, '10-vitoria');
+  assert.equal(await page.evaluate(() => window.__game!.sim!.state.kills), 15);
+  await page.evaluate(() => { window.__game!.autopilot = null; window.__game!.speed = 1; });
+  await click(page, 'restart');
+  assert.equal((await player(page)).x, 60);
+  await page.context().close();
+});
+
+test('celular: toque simultâneo em direção e tiro', async () => {
+  const page = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await page.tap('[data-action="play"]');
+  const cdp = await page.context().newCDPSession(page);
+  const center = async (name: string, id: number) => { const b = (await page.locator(`[data-btn="${name}"]`).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2, id }; };
+  const right = await center('right', 1), fire = await center('fire', 2), jump = await center('jump', 3);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right, fire] });
+  await page.waitForTimeout(500);
+  const p = await player(page);
+  assert.ok(p.x > 80 && p.shootAnim > 0, 'anda e atira');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right, fire, jump] });
+  await page.waitForTimeout(200);
+  assert.ok((await player(page)).y < 215, 'pula');
+  await shot(page, '11-celular');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(150);
+  assert.equal((await player(page)).vx, 0);
+  await page.tap('#pause-btn'); await screen(page, 'pause'); await shot(page, '12-celular-pausa');
+  await page.context().close();
+});
+
+test('celular em pé pede para girar; menu cabe na tela', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  assert.equal(await page.isVisible('#rotate'), true);
+  await shot(page, '13-girar');
+  await page.tap('#rotate-skip'); await page.tap('[data-action="select"]'); await shot(page, '14-selecao-retrato');
+  await page.context().close();
+});
+
+test('arquivos personalizados substituem os provisórios', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const requested: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const png = await readFile('docs/sprite-templates/bri.png');
+  const files = ['assets/characters/rob.png', 'assets/audio/voices/rob/level-start-1.wav'];
+  await page.route('**/assets/manifest.json', (r) => r.fulfill({ json: { files: [...files, 'assets/audio/voices/rob/level-start-1.mp3'] } }));
+  await page.route('**/assets/characters/rob.png', (r) => r.fulfill({ body: png, contentType: 'image/png' }));
+  await page.route('**/*.mp3', (r) => { requested.push(r.request().url()); return r.fulfill({ body: silentWav(), contentType: 'audio/wav' }); });
+  await page.goto(base);
+  await page.waitForSelector('body[data-ready]');
+  assert.equal(await page.evaluate(`window.__game.renderer.characterSheet({ id: 'rob', spriteSheet: { path: 'assets/characters/rob.png', frameWidth: 32, frameHeight: 40 } }).image.tagName`), 'IMG');
+  // Força a fala que tem arquivo, caso o sorteio escolha a primeira.
+  await page.evaluate(() => { Math.random = () => 0; });
+  await click(page, 'play'); await page.waitForTimeout(600);
+  assert.equal(requested.length, 1, 'carregou a voz personalizada');
+  await context.close();
+});
+
+function silentWav(): Buffer {
+  const samples = 800, b = Buffer.alloc(44 + samples * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + samples * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(samples * 2, 40);
+  return b;
+}
+
+test('desempenho e console limpo', async () => {
+  const page = await open();
+  await click(page, 'play');
+  await page.evaluate(() => { window.__game!.autopilot = window.__game!.bot; });
+  const fps = await page.evaluate<number>(`new Promise((resolve) => {
+    let frames = 0; const start = performance.now();
+    const tick = (t) => { frames++; if (t - start < 3000) requestAnimationFrame(tick); else resolve((frames * 1000) / (t - start)); };
+    requestAnimationFrame(tick);
+  })`);
+  console.log(`FPS medido (Chrome headless): ${fps.toFixed(1)}`);
+  assert.ok(fps > 30);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});

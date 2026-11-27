@@ -1,0 +1,34 @@
+# Áudio
+
+Sem arquivos, tudo é sintetizado em tempo real (efeitos, música e um "balbucio" com balão de fala).
+
+## Vozes
+Coloque em `public/assets/audio/voices/<id>/<evento>-<n>.mp3`, por exemplo `voices/rob/victory-1.mp3`.
+
+| Evento | Prefixo do arquivo |
+|---|---|
+| Seleção | `select` |
+| Início da fase | `level-start` |
+| Disparo | `shoot` |
+| Dano | `damage` |
+| Inimigo derrotado | `enemy-defeated` |
+| Pouca vida | `low-health` |
+| Chefão | `boss` |
+| Morte | `death` |
+| Vitória | `victory` |
+| Inatividade (10 s) | `idle` |
+
+A quantidade de arquivos acompanha a quantidade de textos do evento (`texts` no personagem): três textos
+significam `-1`, `-2` e `-3`. Para usar outro formato ou nome, ajuste o campo `file` na configuração.
+Depois, rode `npm run build` (ou reinicie o `npm run dev`).
+
+## Música e efeitos
+- `audio/music/level.mp3` e `audio/music/boss.mp3`
+- `audio/sfx/<nome>.mp3`: `shoot`, `enemyShot`, `jump`, `hit`, `hurt`, `explosion`, `pickup`, `gate`, `ui`
+
+Música e efeitos aceitam `.mp3`, `.ogg`, `.wav` ou `.m4a` (`.mp3` e `.wav` são os mais compatíveis).
+
+## Controle de excesso
+`systems/audio/voiceDirector.ts`: sorteio sem repetir a última fala, intervalo e chance por evento, uma fala
+por vez, interrupção só por evento mais importante. Volumes de música, efeitos e vozes ficam em Configurações.
+Navegadores liberam áudio somente após o primeiro toque ou tecla.

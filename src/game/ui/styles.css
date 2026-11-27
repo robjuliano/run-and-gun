@@ -1,0 +1,37 @@
+:root { --ink: #fff4d6; --accent: #ffb02e; --hot: #ff4d3d; --panel: #171026; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #07050c; }
+body { font-family: "Courier New", ui-monospace, monospace; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#app { position: fixed; inset: 0; display: grid; place-items: center; }
+#game { width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; image-rendering: pixelated; background: #000; }
+.hidden { display: none !important; }
+#ui { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
+.screen { pointer-events: auto; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: min(1.6vh, 12px); padding: 12px; overflow-y: auto; touch-action: pan-y; background: rgba(10, 6, 20, .78); text-align: center; }
+.screen.solid { background: linear-gradient(#1b1035, #51204a 60%, #b5483b); }
+h1 { font-size: clamp(26px, 7vmin, 56px); color: var(--accent); text-shadow: 3px 3px 0 var(--hot), 6px 6px 0 #000; letter-spacing: 2px; }
+h2 { font-size: clamp(22px, 6vmin, 42px); color: var(--accent); text-shadow: 3px 3px 0 #000; }
+p, li, td, label { font-size: clamp(13px, 2.6vmin, 18px); text-shadow: 1px 1px 0 #000; }
+.menu { display: flex; flex-direction: column; gap: min(1.4vh, 10px); width: min(360px, 86vw); }
+.screen button, #rotate button { font: bold clamp(15px, 3.2vmin, 21px) "Courier New", monospace; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; padding: min(1.5vh, 11px) 16px; min-height: 36px; cursor: pointer; }
+.screen button:hover, .screen button:focus-visible { background: var(--hot); outline: 3px solid var(--accent); }
+.card { background: var(--panel); border: 3px solid var(--accent); padding: 12px 16px; box-shadow: 5px 5px 0 #000; width: min(460px, 92vw); }
+.card canvas, .card img { image-rendering: pixelated; width: 96px; height: 112px; flex: none; object-fit: contain; }
+.char { display: flex; gap: 14px; align-items: center; text-align: left; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+td { padding: 2px 6px; }
+td + td { text-align: right; }
+.slider { display: grid; grid-template-columns: 1fr 1.4fr 4ch; gap: 10px; align-items: center; text-align: left; padding: 4px 0; }
+input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none; }
+#touch { position: absolute; inset: 0; pointer-events: none; }
+.pad { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-end; }
+.pad.left { left: max(12px, env(safe-area-inset-left)); }
+.pad.right { right: max(12px, env(safe-area-inset-right)); }
+#touch button { pointer-events: auto; touch-action: none; width: clamp(56px, 17vmin, 92px); height: clamp(56px, 17vmin, 92px); border-radius: 50%; border: 3px solid rgba(255,244,214,.75); background: rgba(23,16,38,.45); color: var(--ink); font: bold clamp(13px, 3.6vmin, 20px) "Courier New", monospace; }
+#touch button.small { width: clamp(46px, 13vmin, 70px); height: clamp(46px, 13vmin, 70px); }
+#touch button.fire { background: rgba(255,77,61,.5); }
+#touch button.down { background: rgba(255,176,46,.85); }
+#pause-btn { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 44px; height: 32px; font: bold 15px monospace; color: var(--ink); background: rgba(23,16,38,.6); border: 2px solid var(--ink); }
+#rotate { position: absolute; inset: 0; z-index: 5; background: #07050c; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; width: min(940px, 100%); }
+.roster .card { width: 100%; }
+.roster h2 { font-size: clamp(17px, 3.4vmin, 24px); }

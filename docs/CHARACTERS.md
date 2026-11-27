@@ -1,0 +1,28 @@
+# Personagens
+
+![Prévia](personagens.png)
+
+Há 7 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
+Nomes, descrições, atributos e falas são **provisórios**. O visual foi desenhado a partir das fotos
+(boné, cabelo, barba, óculos, roupas). Na foto em preto e branco (Heros), as cores foram escolhidas.
+Calças e sapatos que não apareciam nas fotos também são suposições.
+
+## Adicionar um personagem
+```ts
+export const NOVO = defineCharacter({
+  id: 'novo',                      // minúsculas, números e hífen
+  name: 'Novo', description: 'Frase curta.',
+  maxHealth: 110,                  // opcionais: walkSpeed, runSpeed, jumpForce, damage, fireCooldown, voicePitch
+  look: { skin: '#d9a07a', hair: '#222222', hairStyle: 'short', shirt: '#335577', pants: '#222233',
+          shoes: '#111111', accent: '#ffcc00', beard: { color: '#222222', length: 4 } },
+  texts: { victory: ['Bordão 1', 'Bordão 2'] },   // eventos omitidos usam o texto padrão
+});
+```
+Inclua em `CHARACTERS` (`config/characters/index.ts`) e rode `npm test`, que valida a configuração.
+Nenhuma lógica central precisa mudar.
+
+`look` aceita `cap`, `beard` (`length` de 0 a 8, `tip` para pontas grisalhas), `glasses` (`clear`/`dark`),
+`vest`, `sleeves`, `emblem`, `headband` e `wide`.
+
+Para controlar animações, quadros ou caminhos, escreva o objeto `CharacterConfig` completo.
+O campo `special` (habilidade) é só configuração: ainda não há efeito no jogo.

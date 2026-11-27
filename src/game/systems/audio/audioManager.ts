@@ -1,0 +1,169 @@
+import type { AssetStore } from '../../render/assets';
+import type { CharacterConfig } from '../../config/characters';
+import type { AudioEvent } from '../../config/characters/types';
+import type { Settings } from '../../utils/settings';
+import { VoiceDirector, type VoiceChoice } from './voiceDirector';
+import type { SfxName } from './eventMap';
+
+type Channel = 'music' | 'sfx' | 'voice';
+export type MusicTrack = 'level' | 'boss';
+
+// frequência inicial, frequência final, duração, onda, volume
+const TONES: Record<Exclude<SfxName, 'explosion'>, [number, number, number, OscillatorType, number]> = {
+  shoot: [620, 120, 0.07, 'square', 0.14], enemyShot: [300, 90, 0.12, 'sawtooth', 0.14], jump: [220, 520, 0.13, 'square', 0.12],
+  hit: [180, 70, 0.05, 'triangle', 0.25], hurt: [240, 60, 0.28, 'sawtooth', 0.3], pickup: [520, 1300, 0.22, 'square', 0.18],
+  gate: [330, 990, 0.35, 'triangle', 0.3], ui: [700, 900, 0.06, 'square', 0.15],
+};
+
+/** WebAudio com três canais independentes. Sem arquivo personalizado, sintetiza o som. */
+export class AudioManager {
+  private ctx: AudioContext | null = null;
+  private gains = {} as Record<Channel, GainNode>;
+  private buffers = new Map<string, AudioBuffer | null>();
+  private director!: VoiceDirector;
+  private voiceNodes: AudioScheduledSourceNode[] = [];
+  private lastSfx = new Map<SfxName, number>();
+  private track: MusicTrack | null = null;
+  private musicTimer: number | undefined;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private clock = () => performance.now() / 1000;
+  private pitch = 1;
+  onSubtitle: (text: string) => void = () => {};
+
+  constructor(private assets: AssetStore, private settings: Settings) {}
+
+  /** Navegadores só liberam áudio após um gesto do usuário. */
+  unlock(): void {
+    if (!this.ctx) {
+      if (typeof AudioContext === 'undefined') return;
+      this.ctx = new AudioContext();
+      for (const channel of ['music', 'sfx', 'voice'] as const) {
+        const gain = this.ctx.createGain(); gain.connect(this.ctx.destination); this.gains[channel] = gain;
+      }
+      this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.5, this.ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      this.applySettings();
+      if (this.track) { const t = this.track; this.track = null; this.playMusic(t); }
+    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {});
+  }
+
+  applySettings(): void {
+    if (!this.ctx) return;
+    this.gains.music.gain.value = this.settings.music * 0.5;
+    this.gains.sfx.gain.value = this.settings.sfx;
+    this.gains.voice.gain.value = this.settings.voice;
+  }
+
+  setCharacter(character: CharacterConfig): void {
+    this.director = new VoiceDirector(character.audio);
+    this.pitch = character.voicePitch;
+  }
+
+  sfx(name: SfxName): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - (this.lastSfx.get(name) ?? -1) < 0.05) return;
+    this.lastSfx.set(name, now);
+    void this.load(`assets/audio/sfx/${name}`).then((buffer) => {
+      if (buffer) { this.playBuffer(buffer, 'sfx'); return; }
+      if (name === 'explosion') {
+        const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+        source.buffer = this.noise; filter.type = 'lowpass'; filter.frequency.value = 900;
+        gain.gain.setValueAtTime(0.5, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        source.connect(filter).connect(gain).connect(this.gains.sfx); source.start(); source.stop(ctx.currentTime + 0.4);
+      } else {
+        const [from, to, length, wave, volume] = TONES[name];
+        this.tone('sfx', from, to, ctx.currentTime, length, wave, volume);
+      }
+    });
+  }
+
+  voice(event: AudioEvent): VoiceChoice | null {
+    const choice = this.director?.request(event, this.clock());
+    if (!choice) return null;
+    if (choice.interrupt) this.stopVoices();
+    if (this.settings.subtitles && choice.line.text) this.onSubtitle(choice.line.text);
+    const ctx = this.ctx;
+    if (!ctx || this.settings.voice <= 0) return choice;
+    void this.load(choice.line.file).then((buffer) => {
+      if (buffer) { this.director.setDuration(this.clock(), buffer.duration); this.voiceNodes.push(this.playBuffer(buffer, 'voice')); return; }
+      // Voz provisória: "balbucio" sintetizado.
+      const syllables = Math.min(6, Math.max(2, Math.round((choice.line.text?.length ?? 8) / 4)));
+      for (let i = 0; i < syllables; i++) {
+        const base = (170 + ((i * 67 + choice.index * 41) % 130)) * this.pitch;
+        this.voiceNodes.push(this.tone('voice', base, base * 0.8, ctx.currentTime + i * 0.09, 0.075, 'square', 0.09));
+      }
+    });
+    return choice;
+  }
+
+  private stopVoices(): void {
+    for (const node of this.voiceNodes) { try { node.stop(); } catch { /* já parou */ } }
+    this.voiceNodes = [];
+  }
+
+  playMusic(track: MusicTrack | null): void {
+    if (this.track === track) return;
+    this.track = track;
+    window.clearInterval(this.musicTimer);
+    this.musicSource?.stop(); this.musicSource = null;
+    const ctx = this.ctx;
+    if (!ctx || !track) return;
+    void this.load(`assets/audio/music/${track}`).then((buffer) => {
+      if (this.track !== track) return;
+      if (buffer) { this.musicSource = this.playBuffer(buffer, 'music'); this.musicSource.loop = true; return; }
+      const bass = track === 'level' ? [110, 110, 165, 110, 131, 131, 196, 147] : [82, 87, 82, 98, 82, 87, 110, 104];
+      const lead = track === 'level' ? [440, 0, 523, 587, 0, 523, 440, 392] : [330, 349, 0, 330, 415, 0, 392, 311];
+      const stepTime = track === 'level' ? 0.2 : 0.16;
+      let step = 0, next = ctx.currentTime + 0.05;
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = window.setInterval(() => {
+        if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+        while (next < ctx.currentTime + 0.3) {
+          this.tone('music', bass[step % 8]!, bass[step % 8]!, next, stepTime * 0.9, 'triangle', 0.35);
+          const note = lead[(step + Math.floor(step / 16)) % 8]!;
+          if (note && step % 32 >= 8) this.tone('music', note, note, next, stepTime * 0.6, 'square', 0.07);
+          step++; next += stepTime;
+        }
+      }, 100);
+    });
+  }
+
+  suspend(): void { void this.ctx?.suspend().catch(() => {}); }
+  resume(): void { void this.ctx?.resume().catch(() => {}); }
+
+  private tone(channel: Channel, from: number, to: number, at: number, length: number, wave: OscillatorType, volume: number): OscillatorNode {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, at); osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + length);
+    gain.gain.setValueAtTime(volume, at); gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+    osc.connect(gain).connect(this.gains[channel]); osc.start(at); osc.stop(at + length + 0.02);
+    return osc;
+  }
+
+  private playBuffer(buffer: AudioBuffer, channel: Channel): AudioBufferSourceNode {
+    const source = this.ctx!.createBufferSource();
+    source.buffer = buffer; source.connect(this.gains[channel]); source.start();
+    return source;
+  }
+
+  /** Aceita caminho com ou sem extensão. Ausente ou corrompido = null (usa o sintetizado). */
+  private async load(path: string | undefined): Promise<AudioBuffer | null> {
+    if (!path || !this.ctx) return null;
+    const cached = this.buffers.get(path);
+    if (cached !== undefined) return cached;
+    const url = [path, `${path}.mp3`, `${path}.ogg`, `${path}.wav`, `${path}.m4a`].map((p) => this.assets.url(p)).find(Boolean);
+    let buffer: AudioBuffer | null = null;
+    if (url) {
+      try { buffer = await this.ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()); }
+      catch { console.warn(`Áudio inválido, usando sintetizado: ${path}`); }
+    }
+    this.buffers.set(path, buffer);
+    return buffer;
+  }
+}

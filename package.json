@@ -1,0 +1,25 @@
+{
+  "name": "quebrada-run-and-gun",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run and gun 2D casual para navegador (MVP)",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist",
+    "sprites": "node scripts/export-sprites.mjs",
+    "build:single": "node scripts/build.mjs --single",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "node scripts/build.mjs && node --import tsx --test tests/e2e/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.0",
+    "playwright": "^1.63.0",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.0"
+  },
+  "engines": { "node": ">=20" }
+}

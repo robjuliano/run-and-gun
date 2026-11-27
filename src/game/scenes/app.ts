@@ -1,0 +1,181 @@
+import { FIXED_STEP } from '../config/balance';
+import { getCharacter } from '../config/characters';
+import { LEVELS, DEFAULT_LEVEL_ID } from '../config/levels';
+import type { GameEvent } from '../events/gameEvents';
+import type { AssetStore } from '../render/assets';
+import { Renderer } from '../render/renderer';
+import { portraitCanvas } from '../render/portrait';
+import { AudioManager } from '../systems/audio/audioManager';
+import { SFX_FOR_EVENT, VOICE_FOR_EVENT } from '../systems/audio/eventMap';
+import { bindInput } from '../systems/input/domBindings';
+import { InputManager } from '../systems/input/inputManager';
+import { Simulation } from '../systems/simulation';
+import type { PlayerCommand } from '../types';
+import { Screens } from '../ui/screens';
+import { loadSettings, saveSettings, type Settings } from '../utils/settings';
+
+export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'playing' | 'paused' | 'result';
+const LOCAL_PLAYER = 'player-1';
+
+/** Gerencia as cenas e o laço principal. Existe um único requestAnimationFrame por aplicação. */
+export class App {
+  scene: Scene = 'menu';
+  sim: Simulation | null = null;
+  readonly settings: Settings = loadSettings();
+  readonly input = new InputManager();
+  readonly audio: AudioManager;
+  readonly renderer: Renderer;
+  /** Usado pelos testes: substitui o comando do jogador local (ex.: bot). */
+  autopilot: ((sim: Simulation) => PlayerCommand) | null = null;
+  speed = 1;
+  private screens: Screens;
+  private last = 0;
+  private accumulator = 0;
+  private endDelay = 0;
+  private touchMode: boolean;
+  private demo = new Simulation();
+
+  constructor(private assets: AssetStore, private dom: { canvas: HTMLCanvasElement; ui: HTMLElement; touch: HTMLElement; pause: HTMLElement; rotate: HTMLElement }) {
+    this.renderer = new Renderer(dom.canvas, assets);
+    this.audio = new AudioManager(assets, this.settings);
+    this.audio.onSubtitle = (t) => { this.renderer.bubble = { text: t, time: 1.6 }; };
+    this.audio.setCharacter(getCharacter(this.settings.characterId));
+    this.touchMode = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+    this.screens = new Screens(dom.ui, {
+      play: () => this.start(), restart: () => this.start(), menu: () => this.toMenu(), resume: () => this.resume(),
+      open: (name) => this.open(name),
+      selectCharacter: (id) => { this.changeSettings({ characterId: id }); this.audio.setCharacter(getCharacter(id)); this.audio.voice('select'); this.open('select'); },
+      changeSettings: (patch) => this.changeSettings(patch),
+      uiSound: () => { this.audio.unlock(); this.audio.sfx('ui'); },
+    });
+    bindInput(this.input, dom.touch, () => this.scene === 'playing');
+    this.bindWindow();
+    this.toMenu();
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  private bindWindow(): void {
+    for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => this.audio.unlock(), { capture: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape' || e.repeat) return;
+      if (this.scene === 'playing') this.pause();
+      else if (this.scene === 'paused') this.resume();
+      else if (['select', 'settings', 'controls'].includes(this.scene)) this.toMenu();
+    });
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !this.touchMode) { this.touchMode = true; this.syncControls(); } });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (this.scene === 'playing') this.pause(); this.audio.suspend(); }
+      else this.audio.resume();
+    });
+    this.dom.pause.addEventListener('click', () => this.pause());
+    let skipped = false;
+    const orientation = () => {
+      const show = this.touchMode && innerHeight > innerWidth && !skipped;
+      this.dom.rotate.classList.toggle('hidden', !show);
+      if (show && this.scene === 'playing') this.pause();
+    };
+    this.dom.rotate.querySelector('button')!.addEventListener('click', () => { skipped = true; orientation(); });
+    window.addEventListener('resize', orientation);
+    orientation();
+  }
+
+  private changeSettings(patch: Partial<Settings>): void {
+    Object.assign(this.settings, patch);
+    saveSettings(this.settings);
+    this.audio.applySettings();
+  }
+
+  private syncControls(): void {
+    const playing = this.scene === 'playing';
+    this.dom.touch.classList.toggle('hidden', !(playing && this.touchMode));
+    this.dom.pause.classList.toggle('hidden', !playing);
+  }
+
+  private setScene(scene: Scene): void { this.scene = scene; this.input.clear(); this.syncControls(); }
+
+  toMenu(): void {
+    this.sim = null;
+    this.renderer.reset();
+    this.setScene('menu');
+    this.audio.playMusic(null);
+    this.screens.main();
+  }
+
+  open(name: 'select' | 'settings' | 'controls'): void {
+    this.setScene(name);
+    if (name === 'select') this.screens.select(this.settings.characterId, (id) => this.portrait(id));
+    else if (name === 'settings') this.screens.settings(this.settings);
+    else this.screens.controls();
+  }
+
+  private portrait(id: string): HTMLElement {
+    const character = getCharacter(id);
+    return this.assets.image(character.avatar) ?? portraitCanvas(character.look);
+  }
+
+  start(): void {
+    const character = getCharacter(this.settings.characterId);
+    this.sim = new Simulation({ levelId: DEFAULT_LEVEL_ID, players: [{ id: LOCAL_PLAYER, characterId: character.id }], seed: (Date.now() % 100000) + 1 });
+    this.audio.setCharacter(character);
+    this.renderer.reset();
+    this.accumulator = 0; this.endDelay = 0;
+    this.screens.hide();
+    this.setScene('playing');
+    this.audio.resume();
+    this.audio.playMusic(null);
+    this.audio.playMusic('level');
+  }
+
+  pause(): void {
+    if (this.scene !== 'playing') return;
+    this.setScene('paused');
+    this.screens.pause();
+  }
+
+  resume(): void {
+    if (this.scene !== 'paused') return;
+    this.screens.hide();
+    this.setScene('playing');
+  }
+
+  private handle(event: GameEvent): void {
+    this.renderer.effects.handle(event);
+    const sfx = SFX_FOR_EVENT[event.type];
+    if (sfx) this.audio.sfx(sfx);
+    const voice = VOICE_FOR_EVENT[event.type];
+    if (voice) this.audio.voice(voice);
+    if (event.type === 'bossEncounter') { this.audio.playMusic('boss'); this.renderer.banner = { text: 'CHEFÃO!', time: 1.8 }; }
+    if (event.type === 'gateOpened') this.renderer.banner = { text: 'ÁREA LIMPA!', time: 1.4 };
+    if (event.type === 'bossPhase2') this.renderer.banner = { text: 'ELE FICOU BRAVO!', time: 1.6 };
+    if (event.type === 'victory' || event.type === 'defeat') this.audio.playMusic(null);
+  }
+
+  /** Avança a simulação em passos fixos. */
+  advance(seconds: number): void {
+    const sim = this.sim;
+    if (!sim || this.scene !== 'playing') return;
+    this.accumulator = Math.min(this.accumulator + seconds, FIXED_STEP * 5 * this.speed);
+    while (this.accumulator >= FIXED_STEP) {
+      this.accumulator -= FIXED_STEP;
+      const manual = this.input.sample();
+      const command = this.autopilot ? this.autopilot(sim) : manual;
+      for (const event of sim.step({ [LOCAL_PLAYER]: command }, FIXED_STEP)) this.handle(event);
+      this.renderer.update(sim.state, sim.level, LOCAL_PLAYER, FIXED_STEP);
+      if (sim.state.status !== 'playing') {
+        this.endDelay += FIXED_STEP;
+        if (this.endDelay === FIXED_STEP) { this.setScene('result'); this.screens.result(sim.state); break; }
+      }
+    }
+  }
+
+  private frame(time: number): void {
+    const delta = this.last ? Math.min(0.1, (time - this.last) / 1000) : 0;
+    this.last = time;
+    this.advance(delta * this.speed);
+    if (this.sim) {
+      if (this.scene === 'result') this.renderer.update(this.sim.state, this.sim.level, LOCAL_PLAYER, delta);
+      this.renderer.draw(this.sim.state, this.sim.level, LOCAL_PLAYER);
+    } else this.renderer.draw(this.demo.state, LEVELS[DEFAULT_LEVEL_ID]!, LOCAL_PLAYER);
+    requestAnimationFrame((t) => this.frame(t));
+  }
+}
