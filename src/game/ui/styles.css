@@ -35,3 +35,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; width: min(940px, 100%); }
 .roster .card { width: 100%; }
 .roster h2 { font-size: clamp(17px, 3.4vmin, 24px); }
+.roster { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.roster .char { flex-direction: column; justify-content: space-between; text-align: center; gap: 8px; min-width: 0; }
+.roster .char > div { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 6px; }
+.roster .char img, .roster .char canvas { width: clamp(110px, 30vmin, 170px); }
+.roster p { font-size: clamp(12px, 2.2vmin, 15px); }
