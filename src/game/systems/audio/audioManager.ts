@@ -6,6 +6,7 @@ import { VoiceDirector, type VoiceChoice } from './voiceDirector';
 import type { SfxName } from './eventMap';
 import { Speech } from './speech';
 import { scream, type ScreamKind } from './scream';
+import { MusicPlayer } from './music';
 
 const SCREAMS: Partial<Record<AudioEvent, ScreamKind>> = { damage: 'yelp', death: 'death', victory: 'cheer' };
 
@@ -30,7 +31,7 @@ export class AudioManager {
   private voiceRequest = 0;
   private lastSfx = new Map<SfxName, number>();
   private track: MusicTrack | null = null;
-  private musicTimer: number | undefined;
+  private music: MusicPlayer | null = null;
   private musicSource: AudioBufferSourceNode | null = null;
   private noise: AudioBuffer | null = null;
   private clock = () => performance.now() / 1000;
@@ -151,27 +152,16 @@ export class AudioManager {
   playMusic(track: MusicTrack | null): void {
     if (this.track === track) return;
     this.track = track;
-    window.clearInterval(this.musicTimer);
+    this.music?.stop();
     this.musicSource?.stop(); this.musicSource = null;
     const ctx = this.ctx;
     if (!ctx || !track) return;
     void this.load(`assets/audio/music/${track}`).then((buffer) => {
       if (this.track !== track) return;
       if (buffer) { this.musicSource = this.playBuffer(buffer, 'music'); this.musicSource.loop = true; return; }
-      const bass = track === 'level' ? [110, 110, 165, 110, 131, 131, 196, 147] : [82, 87, 82, 98, 82, 87, 110, 104];
-      const lead = track === 'level' ? [440, 0, 523, 587, 0, 523, 440, 392] : [330, 349, 0, 330, 415, 0, 392, 311];
-      const stepTime = track === 'level' ? 0.2 : 0.16;
-      let step = 0, next = ctx.currentTime + 0.05;
-      window.clearInterval(this.musicTimer);
-      this.musicTimer = window.setInterval(() => {
-        if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-        while (next < ctx.currentTime + 0.3) {
-          this.tone('music', bass[step % 8]!, bass[step % 8]!, next, stepTime * 0.9, 'triangle', 0.35);
-          const note = lead[(step + Math.floor(step / 16)) % 8]!;
-          if (note && step % 32 >= 8) this.tone('music', note, note, next, stepTime * 0.6, 'square', 0.07);
-          step++; next += stepTime;
-        }
-      }, 100);
+      // Sem arquivo: trilha rock/metal sintetizada (systems/audio/music.ts).
+      this.music ??= new MusicPlayer(ctx, this.gains.music);
+      this.music.play(track);
     });
   }
 

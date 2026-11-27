@@ -44,6 +44,11 @@ npm run build:single
 O `edge-tts` é um pacote de terceiros que usa o serviço de voz da Microsoft; confira os termos de uso antes de publicar.
 
 ## Música e efeitos
+Sem arquivo, a música é uma trilha rock/metal chiptune sintetizada em `systems/audio/music.ts` (fase a 150 BPM,
+chefão a 180 BPM): guitarra distorcida, baixo, guitarra solo e bateria. As músicas ficam escritas como texto
+(compassos de 16 semicolcheias, notação explicada no topo do arquivo), fáceis de editar. Um arquivo gravado
+substitui a trilha sintetizada:
+
 - `audio/music/level.mp3` e `audio/music/boss.mp3`
 - `audio/sfx/<nome>.mp3`: `shoot`, `enemyShot`, `jump`, `hit`, `hurt`, `explosion`, `pickup`, `gate`, `ui`
 
