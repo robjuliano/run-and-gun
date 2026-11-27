@@ -68,7 +68,7 @@ export class Screens {
     const cards = CHARACTERS.map((c) => {
       const pick = this.button(c.id === selected ? '✔ Selecionado' : 'Selecionar', `pick-${c.id}`, () => this.actions.selectCharacter(c.id));
       pick.setAttribute('aria-pressed', String(c.id === selected));
-      return el('div', { class: 'card char' }, portrait(c.id), el('div', {}, el('h2', {}, c.name), el('p', {}, c.description),
+      return el('div', { class: 'card char' }, portrait(c.id), el('div', {}, el('h2', {}, c.name), el('p', {}, c.description), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
         el('p', {}, `Vida ${c.maxHealth} · Velocidade ${c.walkSpeed}/${c.runSpeed} · Dano ${c.damage}`), pick));
     });
     this.show('select', true, 0, el('h2', {}, 'Escolha seu personagem'), el('div', { class: 'roster' }, ...cards), el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));

@@ -5,7 +5,20 @@
 Os retratos da tela de seleção vêm das fotos enviadas (`public/assets/characters/*-avatar.png`); apague o arquivo para voltar ao retrato desenhado por código.
 
 Há 7 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
-Nomes, descrições, atributos e falas são **provisórios**. O visual foi desenhado a partir das fotos
+Descrições e atributos são **provisórios**.
+
+| Personagem | ID (usado nos arquivos) | Bordão |
+|---|---|---|
+| Robson | `rob` | Moda foca! |
+| Jaques | `jaques` | Lo necesito! |
+| José | `jose` | Bota fogo em tudo! |
+| Aguiar | `bri` | Como se fosse normal! |
+| Leandro | `leandro` | Eu filmo de trás pra frente! |
+| Heros | `heros` | a definir |
+| Toom | `toom` | a definir |
+
+O campo `catchphrase` vira a fala de seleção (`select-1`), início (`level-start-1`) e vitória (`victory-1`)
+e a primeira fala de inimigo derrotado (`enemy-defeated-1`). As demais falas são provisórias. O visual foi desenhado a partir das fotos
 (boné, cabelo, barba, óculos, roupas). Na foto em preto e branco (Heros), as cores foram escolhidas.
 Calças e sapatos que não apareciam nas fotos também são suposições.
 

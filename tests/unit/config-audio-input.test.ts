@@ -57,3 +57,12 @@ test('configurações corrompidas voltam ao padrão', () => {
   assert.deepEqual(loadSettings({ getItem: () => '{x', setItem: () => {} }), DEFAULT_SETTINGS);
   assert.equal(loadSettings({ getItem: () => '{"music":9,"sfx":0.2}', setItem: () => {} }).sfx, 0.2);
 });
+
+test('cada bordão está nas falas do personagem certo', () => {
+  const phrase = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.audio.victory[0]!.text]));
+  assert.equal(phrase.bri, 'Como se fosse normal!');
+  assert.equal(phrase.jaques, 'Lo necesito!');
+  assert.equal(phrase.jose, 'Bota fogo em tudo!');
+  assert.equal(phrase.leandro, 'Eu filmo de trás pra frente!');
+  assert.equal(phrase.rob, 'Moda foca!');
+});

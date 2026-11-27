@@ -7,19 +7,19 @@ import { defineCharacter } from './base';
 const DARK = { pants: '#23222c', shoes: '#0f0d12' };
 
 export const ROB = defineCharacter({
-  id: 'rob', name: 'Rob', description: 'A barba chega meia hora antes dele.', voicePitch: 0.9,
+  id: 'rob', name: 'Robson', catchphrase: 'Moda foca!', description: 'A barba chega meia hora antes dele.', voicePitch: 0.9,
   look: { ...DARK, skin: '#d9a07a', hair: '#1d1512', hairStyle: 'short', shirt: '#26242c', accent: '#d8d8d8', beard: { color: '#241814', length: 8 }, glasses: 'dark' },
 });
 export const JAQUES = defineCharacter({
-  id: 'jaques', name: 'Jaques', description: 'Careca reluzente, barba de respeito.', voicePitch: 0.8, maxHealth: 120, walkSpeed: 80, runSpeed: 135,
+  id: 'jaques', name: 'Jaques', catchphrase: 'Lo necesito!', description: 'Careca reluzente, barba de respeito.', voicePitch: 0.8, maxHealth: 120, walkSpeed: 80, runSpeed: 135,
   look: { ...DARK, skin: '#dfa583', hair: '#4a2c1c', hairStyle: 'bald', shirt: '#5f8a34', accent: '#1d2a14', emblem: '#17210f', sleeves: '#5a5560', beard: { color: '#6b4630', tip: '#a9a49c', length: 8 } },
 });
 export const JOSE = defineCharacter({
-  id: 'jose', name: 'Zé Carvalho', description: 'Cachos ao vento e moletom estiloso.', runSpeed: 155, maxHealth: 95,
+  id: 'jose', name: 'José', catchphrase: 'Bota fogo em tudo!', description: 'Cachos ao vento e moletom estiloso.', runSpeed: 155, maxHealth: 95,
   look: { ...DARK, skin: '#cf906a', hair: '#4b2f1c', hairStyle: 'curly', shirt: '#6e2a24', sleeves: '#6e2a24', accent: '#f08a1d', emblem: '#f08a1d', beard: { color: '#8a5326', tip: '#a98a6a', length: 6 } },
 });
 export const BRI = defineCharacter({
-  id: 'bri', name: 'Bri', description: 'O porta-bandeira. Aguenta pancada.', voicePitch: 0.85, maxHealth: 125, walkSpeed: 78, runSpeed: 132,
+  id: 'bri', name: 'Aguiar', catchphrase: 'Como se fosse normal!', description: 'O porta-bandeira. Aguenta pancada.', voicePitch: 0.85, maxHealth: 125, walkSpeed: 78, runSpeed: 132,
   look: { ...DARK, skin: '#c98e6c', hair: '#6d625c', hairStyle: 'short', shirt: '#1f1d24', accent: '#e8e4da', emblem: '#d8d4cc', wide: true, cap: { color: '#a9a8a2', brim: '#23503a' }, beard: { color: '#8f8a86', tip: '#e4e0d8', length: 6 } },
 });
 export const HEROS = defineCharacter({
@@ -27,7 +27,7 @@ export const HEROS = defineCharacter({
   look: { ...DARK, skin: '#d6a083', hair: '#4a3c34', hairStyle: 'short', shirt: '#2a2830', vest: '#4d6a8c', sleeves: '#4d6a8c', accent: '#d8d8d8', wide: true, cap: { color: '#8c8c92', brim: '#d5d2cc' }, beard: { color: '#5c4a40', tip: '#a8a29a', length: 8 }, glasses: 'clear' },
 });
 export const LEANDRO = defineCharacter({
-  id: 'leandro', name: 'Leandro', description: 'Elegância até no meio do tiroteio.', jumpForce: 355, maxHealth: 105,
+  id: 'leandro', name: 'Leandro', catchphrase: 'Eu filmo de trás pra frente!', description: 'Elegância até no meio do tiroteio.', jumpForce: 355, maxHealth: 105,
   look: { ...DARK, skin: '#8a5538', hair: '#2a2426', hairStyle: 'short', shirt: '#eeeae6', vest: '#6a2436', accent: '#d9b45a', beard: { color: '#171214', length: 5 }, glasses: 'dark' },
 });
 export const TOOM = defineCharacter({

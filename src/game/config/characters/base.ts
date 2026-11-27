@@ -2,7 +2,7 @@ import { voiceLines } from './lines';
 import type { AudioEvent, CharacterConfig, CharacterLook } from './types';
 
 type Stats = Partial<Pick<CharacterConfig, 'maxHealth' | 'walkSpeed' | 'runSpeed' | 'jumpForce' | 'damage' | 'fireCooldown' | 'voicePitch'>>;
-interface Spec extends Stats { id: string; name: string; description: string; look: CharacterLook; texts?: Partial<Record<AudioEvent, string[]>> }
+interface Spec extends Stats { id: string; name: string; description: string; look: CharacterLook; catchphrase?: string; texts?: Partial<Record<AudioEvent, string[]>> }
 
 /** Preenche o que é comum a todos (animações, atributos padrão, caminhos de arquivos). */
 export function defineCharacter({ texts, ...spec }: Spec): CharacterConfig {
@@ -22,7 +22,7 @@ export function defineCharacter({ texts, ...spec }: Spec): CharacterConfig {
     },
     maxHealth: 100, walkSpeed: 85, runSpeed: 145, jumpForce: 340, damage: 10, fireCooldown: 0.18, voicePitch: 1,
     special: { id: 'none', name: 'Em breve', description: 'Habilidade especial reservada para versões futuras.', enabled: false, cooldown: 0 },
-    audio: voiceLines(spec.id, texts),
+    audio: voiceLines(spec.id, texts, spec.catchphrase),
     ...spec,
   };
 }

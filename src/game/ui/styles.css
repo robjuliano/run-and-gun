@@ -40,3 +40,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .roster .char > div { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 6px; }
 .roster .char img, .roster .char canvas { width: clamp(110px, 30vmin, 170px); }
 .roster p { font-size: clamp(12px, 2.2vmin, 15px); }
+.roster .quote { color: var(--accent); font-weight: bold; }

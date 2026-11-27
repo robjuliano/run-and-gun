@@ -16,10 +16,14 @@ const DEFAULT_TEXTS: Record<AudioEvent, string[]> = {
  * Monta as falas de um personagem: textos provisórios (substitua pelos bordões reais em `custom`)
  * e os caminhos assets/audio/voices/<id>/<evento>-<n>.mp3.
  */
-export function voiceLines(id: string, custom: Partial<Record<AudioEvent, string[]>> = {}): Record<AudioEvent, VoiceLine[]> {
+export function voiceLines(id: string, custom: Partial<Record<AudioEvent, string[]>> = {}, catchphrase?: string): Record<AudioEvent, VoiceLine[]> {
+  // O bordão é a única fala na seleção, no início e na vitória, e entra no sorteio ao derrotar inimigos.
+  const signature: Partial<Record<AudioEvent, string[]>> = catchphrase
+    ? { select: [catchphrase], levelStart: [catchphrase], victory: [catchphrase], enemyDefeated: [catchphrase, ...DEFAULT_TEXTS.enemyDefeated] }
+    : {};
   const entries = (Object.keys(FILE_NAMES) as AudioEvent[]).map((event) => [
     event,
-    (custom[event] ?? DEFAULT_TEXTS[event]).map((text, i) => ({ text, file: `assets/audio/voices/${id}/${FILE_NAMES[event]}-${i + 1}.mp3` })),
+    (custom[event] ?? signature[event] ?? DEFAULT_TEXTS[event]).map((text, i) => ({ text, file: `assets/audio/voices/${id}/${FILE_NAMES[event]}-${i + 1}.mp3` })),
   ]);
   return Object.fromEntries(entries) as Record<AudioEvent, VoiceLine[]>;
 }

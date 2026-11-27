@@ -22,6 +22,8 @@ export interface CharacterLook {
 
 export interface CharacterConfig {
   id: string; name: string; description: string;
+  /** Bordão exibido na seleção e falado no jogo. */
+  catchphrase?: string;
   avatar: string;
   spriteSheet: { path: string; frameWidth: number; frameHeight: number };
   animations: Record<AnimationName, AnimationDef>;
