@@ -5,6 +5,9 @@ import type { Settings } from '../../utils/settings';
 import { VoiceDirector, type VoiceChoice } from './voiceDirector';
 import type { SfxName } from './eventMap';
 import { Speech } from './speech';
+import { scream, type ScreamKind } from './scream';
+
+const SCREAMS: Partial<Record<AudioEvent, ScreamKind>> = { damage: 'yelp', death: 'death', victory: 'cheer' };
 
 type Channel = 'music' | 'sfx' | 'voice';
 export type MusicTrack = 'level' | 'boss';
@@ -96,9 +99,18 @@ export class AudioManager {
     const request = ++this.voiceRequest;
     // Estimativa de duração para não sobrepor falas.
     if (text) this.director.setDuration(this.clock(), 0.6 + text.length * 0.07);
+    const funny = this.settings.funnyVoice;
     const speak = () => {
+      const kind = funny ? SCREAMS[event] : undefined;
+      if (kind && this.ctx) {
+        this.voiceNodes.push(...scream(this.ctx, this.gains.voice, kind, this.pitch));
+        // Ao apanhar, só o grito; na morte e na vitória o texto vem depois dele.
+        if (kind === 'yelp') return;
+      }
       const spoken = !!text && this.speech.speak(text, {
-        lang: lang ?? 'pt-BR', pitch: this.pitch, volume: this.settings.voice,
+        lang: lang ?? 'pt-BR', volume: this.settings.voice,
+        // Voz fina: tom no máximo (com pequena diferença entre personagens) e fala acelerada.
+        pitch: funny ? Math.min(2, 1.8 * this.pitch) : this.pitch, rate: funny ? 1.25 : 1.05,
         onEnd: () => this.director.setDuration(this.clock(), 0),
         onFail: () => this.babble(choice),
       });
@@ -111,7 +123,10 @@ export class AudioManager {
       if (request !== this.voiceRequest) return;
       if (!buffer) { speak(); return; }
       this.director.setDuration(this.clock(), buffer.duration);
-      this.voiceNodes.push(this.playBuffer(buffer, 'voice'));
+      const source = this.playBuffer(buffer, 'voice');
+      // Gravações também ficam finas ("esquilo") no modo Voz Fina.
+      if (funny) { source.playbackRate.value = 1.45; this.director.setDuration(this.clock(), buffer.duration / 1.45); }
+      this.voiceNodes.push(source);
     });
     return choice;
   }
@@ -121,7 +136,7 @@ export class AudioManager {
     if (!ctx) return;
     const syllables = Math.min(6, Math.max(2, Math.round((choice.line.text?.length ?? 8) / 4)));
     for (let i = 0; i < syllables; i++) {
-      const base = (170 + ((i * 67 + choice.index * 41) % 130)) * this.pitch;
+      const base = (170 + ((i * 67 + choice.index * 41) % 130)) * this.pitch * (this.settings.funnyVoice ? 3 : 1);
       this.voiceNodes.push(this.tone('voice', base, base * 0.8, ctx.currentTime + i * 0.09, 0.075, 'square', 0.09));
     }
   }

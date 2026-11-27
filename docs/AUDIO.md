@@ -5,6 +5,11 @@ em pt-BR (o bordão do Jaques em es-ES), com o tom ajustado por `voicePitch`. O 
 não imita a pessoa. Se o navegador não tiver essa função ou o idioma, toca um "balbucio" sintetizado.
 Um arquivo gravado sempre tem prioridade.
 
+## Voz Fina
+Ligada por padrão (Configurações > Voz). A voz do aparelho e as gravações ficam agudas e rápidas, e há gritos
+sintetizados (`systems/audio/scream.ts`) ao levar dano, morrer e vencer. Os gritos não dependem de voz do aparelho.
+Um arquivo gravado substitui o grito naquele evento. Escolha NORMAL para desligar.
+
 ## Vozes
 Coloque em `public/assets/audio/voices/<id>/<evento>-<n>.mp3`, por exemplo `voices/rob/victory-1.mp3`.
 

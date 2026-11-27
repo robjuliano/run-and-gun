@@ -44,7 +44,11 @@ test('inicializa e navega pelos menus', async () => {
   await click(page, 'settings'); await screen(page, 'settings');
   await page.fill('#music', '20');
   assert.equal(await page.evaluate(() => window.__game!.settings.music), 0.2);
-  await shot(page, '03-config'); await click(page, 'back');
+  await shot(page, '03-config');
+  assert.equal(await page.evaluate(() => window.__game!.settings.funnyVoice), true);
+  await click(page, 'voice-style');
+  assert.equal(await page.evaluate(() => window.__game!.settings.funnyVoice), false);
+  await click(page, 'voice-style'); await click(page, 'back');
   await click(page, 'controls'); await screen(page, 'controls'); await shot(page, '04-controles'); await click(page, 'back');
   await click(page, 'play');
   assert.equal(await page.evaluate(() => window.__game!.sim!.state.players[0]!.characterId), 'jaques');

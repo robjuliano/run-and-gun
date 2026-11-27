@@ -86,9 +86,14 @@ export class Screens {
     });
     const label = () => { subtitles.textContent = `Balões de fala: ${settings.subtitles ? 'SIM' : 'NÃO'}`; };
     label();
+    const style: HTMLButtonElement = this.button('', 'voice-style', () => {
+      settings.funnyVoice = !settings.funnyVoice; this.actions.changeSettings({ funnyVoice: settings.funnyVoice }); styleLabel();
+    });
+    const styleLabel = () => { style.textContent = `Voz: ${settings.funnyVoice ? 'FINA (engraçada)' : 'NORMAL'}`; };
+    styleLabel();
     this.show('settings', true, 0, el('h2', {}, 'Configurações'),
       el('div', { class: 'card' }, slider('Música', 'music'), slider('Efeitos', 'sfx'), slider('Vozes', 'voice'), el('p', {}, `Dificuldade: ${DIFFICULTIES.normal.label}`)),
-      el('div', { class: 'menu' }, subtitles, this.button('Voltar', 'back', () => this.actions.menu())));
+      el('div', { class: 'menu' }, style, subtitles, this.button('Voltar', 'back', () => this.actions.menu())));
   }
 
   controls(): void {
