@@ -8,6 +8,7 @@
     "dev": "node scripts/build.mjs --serve",
     "build": "npm run typecheck && node scripts/build.mjs",
     "preview": "node scripts/serve.mjs dist",
+    "vozes": "tsx scripts/gerar-vozes.ts",
     "sprites": "node scripts/export-sprites.mjs",
     "build:single": "node scripts/build.mjs --single",
     "typecheck": "tsc -p tsconfig.json",

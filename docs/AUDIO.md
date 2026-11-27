@@ -25,6 +25,19 @@ A quantidade de arquivos acompanha a quantidade de textos do evento (`texts` no 
 significam `-1`, `-2` e `-3`. Para usar outro formato ou nome, ajuste o campo `file` na configuração.
 Depois, rode `npm run build` (ou reinicie o `npm run dev`).
 
+## Gerar vozes genéricas
+Em um computador com internet e Python:
+
+```bash
+python -m pip install edge-tts
+npm install
+npm run vozes
+npm run build:single
+```
+
+`npm run vozes -- --listar` mostra o que será criado. Para trocar por uma gravação real, substitua o MP3.
+O `edge-tts` é um pacote de terceiros que usa o serviço de voz da Microsoft; confira os termos de uso antes de publicar.
+
 ## Música e efeitos
 - `audio/music/level.mp3` e `audio/music/boss.mp3`
 - `audio/sfx/<nome>.mp3`: `shoot`, `enemyShot`, `jump`, `hit`, `hurt`, `explosion`, `pickup`, `gate`, `ui`
