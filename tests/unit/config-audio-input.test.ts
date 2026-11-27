@@ -65,6 +65,7 @@ test('cada bordão está nas falas do personagem certo', () => {
   assert.equal(phrase.jose, 'Bota fogo em tudo!');
   assert.equal(phrase.leandro, 'Eu filmo de trás pra frente!');
   assert.equal(phrase.rob, 'Moda foca!');
+  assert.equal(phrase.borges, 'Assa Fada!');
   assert.equal(phrase.babu, 'IA pra mim é lixo!');
   assert.equal(phrase.heros, 'Nazarento você, né?');
 });

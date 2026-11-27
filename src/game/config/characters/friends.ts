@@ -40,3 +40,7 @@ export const BABU = defineCharacter({
   id: 'babu', name: 'Babu', catchphrase: 'IA pra mim é lixo!', description: 'Boné, colar de contas e opinião forte.', runSpeed: 150,
   look: { ...DARK, skin: '#c4845e', hair: '#1f1714', hairStyle: 'short', shirt: '#232c4a', accent: '#35b6e8', emblem: '#35b6e8', cap: { color: '#272830', brim: '#15161d' }, beard: { color: '#221a17', tip: '#4c4542', length: 5 } },
 });
+export const BORGES = defineCharacter({
+  id: 'borges', name: 'Borges', catchphrase: 'Assa Fada!', description: 'Barba cheia e diálogo sempre à mão.', maxHealth: 115, walkSpeed: 82, runSpeed: 138,
+  look: { ...DARK, skin: '#bd805a', hair: '#181214', hairStyle: 'short', shirt: '#17161b', accent: '#e6b92e', emblem: '#e6b92e', wide: true, cap: { color: '#dcdad6', brim: '#17161b' }, beard: { color: '#201a1a', tip: '#55504e', length: 6 } },
+});
