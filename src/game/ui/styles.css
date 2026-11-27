@@ -41,3 +41,16 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .roster .char img, .roster .char canvas { width: clamp(110px, 30vmin, 170px); }
 .roster p { font-size: clamp(12px, 2.2vmin, 15px); }
 .roster .quote { color: var(--accent); font-weight: bold; }
+
+/* Ranking */
+.name-form { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 92vw); }
+.name-form div { display: flex; gap: 8px; width: 100%; }
+.name-form input { flex: 1; min-width: 0; font: bold clamp(15px, 3.2vmin, 21px) "Courier New", monospace; color: var(--ink); background: #0d0818; border: 3px solid var(--accent); padding: 6px 10px; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.name-form input:focus { outline: 3px solid var(--hot); }
+.name-form button { white-space: nowrap; }
+.ranking { max-height: 46vh; overflow-y: auto; touch-action: pan-y; }
+.ranking table td, .ranking table th { padding: 2px 6px; font-size: clamp(11px, 2.3vmin, 16px); }
+.ranking th { color: var(--accent); text-shadow: 1px 1px 0 #000; }
+.ranking td:nth-child(4), .ranking th:nth-child(4), .ranking td:nth-child(5), .ranking th:nth-child(5) { text-align: right; }
+.ranking tr.mine td { color: var(--accent); }
+.ranking .note { color: var(--accent); margin-bottom: 6px; }

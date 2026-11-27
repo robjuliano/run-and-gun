@@ -37,6 +37,13 @@ Observação: não há `package-lock.json`; o primeiro `npm install` o cria (fa�
 | Descer de plataforma | S + W | ▼ + PULO |
 | Pausar | ESC | II |
 
+## Ranking
+Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
+no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas. O servidor (`scripts/serve.mjs`,
+rota `/api/ranking`) guarda as 100 melhores em `ranking.json`, ao lado da pasta servida (ou em `RANKING_FILE`),
+e aceita um envio a cada 10 s por IP. Sem esse servidor (por exemplo, no HTML único ou num host estático), o jogo
+funciona normalmente e o ranking aparece como indisponível. Para zerar o ranking, apague o `ranking.json`.
+
 ## Publicar
 O conteúdo de `dist/` é um site estático com caminhos relativos: envie a pasta para GitHub Pages, Netlify,
 Vercel, Cloudflare Pages ou qualquer servidor web. Abra por HTTP(S). Para abrir direto do arquivo ou enviar

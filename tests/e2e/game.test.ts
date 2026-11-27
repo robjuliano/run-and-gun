@@ -178,12 +178,16 @@ test('sem arquivo gravado, o aparelho fala o bordão', async () => {
     } });
     window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } set voice(v) {} };
   `);
+  // Simula as gravações ausentes (o repositório já tem MP3 gerados para todas as falas).
+  await context.route('**/assets/audio/voices/**', (route) => route.fulfill({ status: 404 }));
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
   await page.waitForSelector('body[data-ready]');
   await click(page, 'select');
-  await click(page, 'pick-jaques'); await click(page, 'pick-bri');
+  // A voz do aparelho só entra depois que a gravação falha ao carregar: espera cada fala antes da próxima.
+  await click(page, 'pick-jaques'); await page.waitForFunction('window.__spoken.length >= 1');
+  await click(page, 'pick-bri'); await page.waitForFunction('window.__spoken.length >= 2');
   assert.deepEqual(await page.evaluate('window.__spoken'), [['Lo necesito!', 'es-ES'], ['Como se fosse normal!', 'pt-BR']]);
   await context.close();
 });

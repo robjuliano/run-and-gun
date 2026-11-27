@@ -1,12 +1,15 @@
-import { CHARACTERS } from '../config/characters';
+import { CHARACTERS, getCharacter } from '../config/characters';
 import { DIFFICULTIES } from '../config/difficulty';
 import { formatTime } from '../render/hud';
+import { cleanName, type RankingResult } from '../systems/ranking';
 import type { GameState } from '../types';
 import type { Settings } from '../utils/settings';
 
 export interface MenuActions {
   play(): void; menu(): void; restart(): void; resume(): void;
-  open(screen: 'select' | 'settings' | 'controls'): void;
+  open(screen: 'select' | 'settings' | 'controls' | 'ranking'): void;
+  /** Nome digitado no formulário do ranking (já limpo e não vazio). */
+  saveName(name: string): void;
   selectCharacter(id: string): void; changeSettings(patch: Partial<Settings>): void; uiSound(): void;
 }
 
@@ -52,7 +55,7 @@ export class Screens {
     // Nas telas de fim, os botões esperam um instante para não serem acionados sem querer.
     const buttons = [...this.root.querySelectorAll('button')];
     if (focusDelay) for (const b of buttons) b.disabled = true;
-    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true]') ?? buttons[0])?.focus({ preventScroll: name !== 'select' }); }, focusDelay);
+    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: name !== 'select' }); }, focusDelay);
   }
 
   main(): void {
@@ -60,6 +63,7 @@ export class Screens {
       el('div', { class: 'menu' },
         this.button('Jogar', 'play', () => this.actions.play()),
         this.button('Selecionar personagem', 'select', () => this.actions.open('select')),
+        this.button('Ranking', 'ranking', () => this.actions.open('ranking')),
         this.button('Configurações', 'settings', () => this.actions.open('settings')),
         this.button('Controles', 'controls', () => this.actions.open('controls'))));
   }
@@ -105,6 +109,45 @@ export class Screens {
       el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
   }
 
+  /** Formulário do nome usado no ranking. */
+  private nameForm(current: string, label: string): HTMLFormElement {
+    const input = el('input', { type: 'text', id: 'player-name', maxlength: '16', placeholder: 'Seu nome', autocomplete: 'nickname', enterkeyhint: 'done', spellcheck: 'false' });
+    input.value = current;
+    const save = el('button', { type: 'submit', 'data-action': 'save-name' }, label);
+    const form = el('form', { class: 'name-form' }, el('label', { for: 'player-name' }, 'Nome no ranking'), el('div', {}, input, save));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = cleanName(input.value);
+      if (!name) { input.focus(); return; }
+      this.actions.uiSound();
+      this.actions.saveName(name);
+    });
+    return form;
+  }
+
+  ranking(name: string): void {
+    this.show('ranking', true, 0, el('h2', {}, 'Ranking'), this.nameForm(name, 'Salvar'),
+      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, 'Carregando...')),
+      el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+  }
+
+  /** Preenche a área do ranking da tela atual com a lista (ou uma mensagem). */
+  fillRanking(data: RankingResult | string, me?: string): void {
+    const area = this.root.querySelector('[data-ranking]');
+    if (!area) return;
+    if (typeof data === 'string') { area.replaceChildren(el('p', {}, data)); return; }
+    const rows = data.top.map((r, i) => {
+      const mine = data.position === i + 1 || (data.position === undefined && !!me && r.name === me);
+      return el('tr', mine ? { class: 'mine' } : {}, el('td', {}, `${i + 1}º`), el('td', {}, `${r.won ? '🏆 ' : ''}${r.name}`),
+        el('td', {}, getCharacter(r.character).name), el('td', {}, String(r.score)), el('td', {}, formatTime(r.time)));
+    });
+    const note = data.position ? `Você ficou em ${data.position}º lugar!` : data.position === null ? 'Dessa vez não entrou no ranking.' : '';
+    area.replaceChildren(
+      ...(note ? [el('p', { class: 'note' }, note)] : []),
+      rows.length ? el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Nome'), el('th', {}, 'Personagem'), el('th', {}, 'Pontos'), el('th', {}, 'Tempo')), ...rows)
+        : el('p', {}, 'Ninguém no ranking ainda. Seja o primeiro!'));
+  }
+
   pause(): void {
     this.show('pause', false, 0, el('h2', {}, 'Pausa'), el('div', { class: 'menu' },
       this.button('Continuar', 'resume', () => this.actions.resume()),
@@ -112,13 +155,28 @@ export class Screens {
       this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
   }
 
-  result(state: GameState): void {
+  /** Fim de partida. Sem nome salvo, mostra o formulário para entrar no ranking. */
+  result(state: GameState, playerName: string): void {
     const won = state.status === 'victory';
     const row = (a: string, b: string) => el('tr', {}, el('td', {}, a), el('td', {}, b));
     const rows = [row('Pontuação', String(state.score))];
     if (won) rows.push(row('Inimigos derrotados', String(state.kills)), row('Tempo', formatTime(state.time)));
     this.show(won ? 'victory' : 'defeat', false, 700, el('h2', {}, won ? 'VITÓRIA!' : 'VOCÊ CAIU'), el('div', { class: 'card' }, el('table', {}, ...rows)),
-      el('div', { class: 'menu' }, this.button(won ? 'Jogar novamente' : 'Tentar novamente', 'restart', () => this.actions.restart()),
-        this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+      ...(playerName ? [] : [this.nameForm('', 'Entrar no ranking')]),
+      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, playerName ? 'Enviando para o ranking...' : 'Diga seu nome para salvar esta partida no ranking.')),
+      el('div', { class: 'menu' }, this.restartButton(won), this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+  }
+
+  /** Mostra o nome como salvo (some o formulário). */
+  nameSaved(name: string): void {
+    const form = this.root.querySelector('.name-form');
+    if (this.current === 'ranking') this.root.querySelector<HTMLInputElement>('#player-name')!.value = name;
+    else form?.remove();
+  }
+
+  private restartButton(won: boolean): HTMLButtonElement {
+    const b = this.button(won ? 'Jogar novamente' : 'Tentar novamente', 'restart', () => this.actions.restart());
+    b.dataset.focus = '';
+    return b;
   }
 }
