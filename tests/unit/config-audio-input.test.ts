@@ -78,4 +78,13 @@ test('cada bordão está nas falas do personagem certo', () => {
   assert.equal(phrase.heros, 'Nazarento você, né?');
   assert.equal(phrase.julio, 'Rank UP!');
   assert.equal(phrase.sejones, 'Berinjela é LIFE!');
+  assert.equal(phrase.bearded666, 'Swing that club, if you know what i mean!');
+});
+
+test('bordão do Bearded666 usa inglês em todos os eventos de assinatura', () => {
+  const character = CHARACTERS.find((c) => c.id === 'bearded666')!;
+  for (const event of ['select', 'levelStart', 'victory', 'enemyDefeated'] as const) {
+    assert.equal(character.audio[event][0]!.text, character.catchphrase);
+    assert.equal(character.audio[event][0]!.lang, 'en-US');
+  }
 });

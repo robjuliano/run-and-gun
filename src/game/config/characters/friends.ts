@@ -54,3 +54,9 @@ export const SEJONES = defineCharacter({
   id: 'sejones', name: 'Serjones', catchphrase: 'Berinjela é LIFE!', description: 'Boné para trás, regata e barba de respeito.',
   look: { ...DARK, skin: '#b88868', hair: '#252124', hairStyle: 'short', shirt: '#39363c', accent: '#b7b3b1', emblem: '#18161c', wide: true, cap: { color: '#232126', brim: '#141217', backward: true }, glasses: 'clear', glassesFrame: '#151318', beard: { color: '#30292a', tip: '#746c69', length: 6 } },
 });
+
+export const BEARDED666 = defineCharacter({
+  id: 'bearded666', name: 'Bearded666', catchphrase: 'Swing that club, if you know what i mean!', description: 'Boina preta, couro e uma barba sem fim.', voicePitch: 0.85,
+  look: { ...DARK, skin: '#c18b6c', hair: '#39291f', hairStyle: 'short', shirt: '#18151c', vest: '#242229', sleeves: '#242229', accent: '#c4c3c0', emblem: '#9b332d', cap: { color: '#1d1b20', brim: '#131116' }, glasses: 'dark', glassesFrame: '#c5c4c1', beard: { color: '#78512f', tip: '#9a926b', length: 8 } },
+});
+for (const line of Object.values(BEARDED666.audio).flat()) if (line.text === BEARDED666.catchphrase) line.lang = 'en-US';

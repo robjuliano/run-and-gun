@@ -4,7 +4,7 @@
 
 Os retratos da tela de seleção vêm das fotos enviadas (`public/assets/characters/*-avatar.png`); apague o arquivo para voltar ao retrato desenhado por código.
 
-Há 11 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
+Há 12 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
 Descrições e atributos são **provisórios**.
 
 | Personagem | ID (usado nos arquivos) | Bordão |
@@ -20,6 +20,9 @@ Descrições e atributos são **provisórios**.
 | Borges | `borges` | Assa Fada! |
 | Julio | `julio` | Rank UP! |
 | Serjones | `sejones` | Berinjela é LIFE! |
+| Bearded666 | `bearded666` | Swing that club, if you know what i mean! |
+
+O bordão do Bearded666 usa voz em inglês (`en-US`); as demais falas usam os textos padrão em português.
 
 O campo `catchphrase` vira a fala de seleção (`select-1`), início (`level-start-1`) e vitória (`victory-1`)
 e a primeira fala de inimigo derrotado (`enemy-defeated-1`). As demais falas são provisórias. O visual foi desenhado a partir das fotos

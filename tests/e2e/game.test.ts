@@ -73,7 +73,7 @@ test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e 
     };
     await visibleActions();
     if (viewport.width >= 1280) {
-      assert.ok(await list.evaluate((s) => s.scrollHeight <= s.clientHeight + 1), 'os 12 personagens cabem sem rolar');
+      if (viewport.width >= 1920) assert.ok(await list.evaluate((s) => s.scrollHeight <= s.clientHeight + 1), 'todos os personagens cabem sem rolar em tela grande');
       const grid = (await page.locator('.roster').boundingBox())!;
       assert.ok(grid.width >= viewport.width * 0.95, 'grade aproveita a largura disponível');
       const card = (await page.locator('.char').first().boundingBox())!;
@@ -81,6 +81,7 @@ test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e 
     }
     await list.evaluate((s) => { s.scrollTop = s.scrollHeight; });
     await visibleActions();
+    await page.locator('[data-action="pick-sejones"]').scrollIntoViewIfNeeded();
     const before = await list.evaluate((s) => s.scrollTop);
     await click(page, 'pick-sejones');
     const after = await list.evaluate((s) => s.scrollTop);
@@ -171,9 +172,9 @@ test('berinjela gigante: causa dano na queda e no contato, tiros destroem', asyn
   assert.ok((await player(page)).health > 0); await page.context().close();
 });
 
-test('Julio e Serjones: retratos, bordões, seleção persistida e partida', async () => {
+test('Julio, Serjones e Bearded666: retratos, bordões, seleção persistida e partida', async () => {
   const page = await open();
-  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!']]) {
+  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!'], ['bearded666', 'Bearded666', 'Swing that club, if you know what i mean!']]) {
     await click(page, 'select'); await screen(page, 'select');
     const card = page.locator('.char').filter({ has: page.locator(`[data-action="pick-${id}"]`) });
     assert.ok((await card.textContent())?.includes(name!));

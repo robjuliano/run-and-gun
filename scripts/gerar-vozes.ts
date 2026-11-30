@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { CHARACTERS } from '../src/game/config/characters';
 
 const dryRun = process.argv.includes('--listar');
-const VOICES: Record<string, string> = { 'pt-BR': 'pt-BR-AntonioNeural', 'es-ES': 'es-ES-AlvaroNeural' };
+const VOICES: Record<string, string> = { 'pt-BR': 'pt-BR-AntonioNeural', 'es-ES': 'es-ES-AlvaroNeural', 'en-US': 'en-US-GuyNeural' };
 const python = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 
 if (!dryRun && spawnSync(python, ['-c', 'import edge_tts']).status !== 0) {
