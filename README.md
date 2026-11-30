@@ -65,6 +65,7 @@ Cada 10 pontos rendem 1 XP; a vitória soma mais 200 XP. Os níveis são:
 | Iniciante | 0 XP |
 | Hopefull | 500 XP |
 | Villan | 1.500 XP |
+| MEMBER | 2.500 XP |
 | Loyal | 3.500 XP |
 | Schout | 7.000 XP |
 | Master | 12.000 XP |

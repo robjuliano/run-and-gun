@@ -68,9 +68,9 @@ test('BEARD OF MAYHEM exige máxima nas 20; XP, vitórias e repetir a mesma fase
   const progression = new Progression(memory()); progression.data.xp = 999999;
   assert.equal(RANKS[rankIndex(progression.data)]!.name, 'Power beard');
   for (let i = 0; i < 19; i++) progression.record(perfectResult(i));
-  assert.equal(rankIndex(progression.data), 6);
+  assert.equal(RANKS[rankIndex(progression.data)]!.name, 'Power beard');
   progression.record(perfectResult(0)); assert.equal(progression.data.perfect.length, 19);
-  const last = perfectResult(19); last.score--; progression.record(last); assert.equal(rankIndex(progression.data), 6);
+  const last = perfectResult(19); last.score--; progression.record(last); assert.equal(RANKS[rankIndex(progression.data)]!.name, 'Power beard');
   progression.record(perfectResult(19)); assert.equal(RANKS[rankIndex(progression.data)]!.name, 'BEARD OF MAYHEM');
   assert.equal(progression.data.perfect.length, 20);
 });
@@ -82,4 +82,12 @@ test('dados antigos, inválidos e listas duplicadas não liberam o nível máxim
   }
   assert.equal(isUnlocked(freshProgress(), 'level-1'), true);
   assert.equal(isUnlocked(freshProgress(), 'level-20'), false);
+});
+
+test('MEMBER ocupa o nível 4, entre Villan e Loyal, sem alterar os demais requisitos', () => {
+  assert.deepEqual(RANKS.map((r) => r.name), ['Iniciante', 'Hopefull', 'Villan', 'MEMBER', 'Loyal', 'Schout', 'Master', 'Power beard', 'BEARD OF MAYHEM']);
+  const progress = freshProgress();
+  for (const [xp, name] of [[2499, 'Villan'], [2500, 'MEMBER'], [3499, 'MEMBER'], [3500, 'Loyal']] as const) {
+    progress.xp = xp; assert.equal(RANKS[rankIndex(progress)]!.name, name);
+  }
 });

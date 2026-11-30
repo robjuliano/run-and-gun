@@ -122,7 +122,8 @@ test('campanha e níveis: bloqueios, próxima fase, máxima, XP e persistência'
   assert.equal(await page.locator('[data-action="level-2"]').isDisabled(), false);
   assert.equal(await page.locator('[data-action="level-3"]').isDisabled(), true);
   await click(page, 'back'); await click(page, 'progress'); await screen(page, 'progress');
-  assert.equal(await page.locator('.rank-step').count(), 8);
+  assert.equal(await page.locator('.rank-step').count(), 9);
+  assert.ok((await page.locator('.rank-step').nth(3).textContent())?.includes('MEMBER'));
   assert.ok((await page.locator('.rank-step').last().textContent())?.includes('Máxima nas 20 fases'));
   await shot(page, 'niveis-jogador');
   await page.context().close();

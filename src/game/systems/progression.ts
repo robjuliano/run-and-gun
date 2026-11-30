@@ -4,7 +4,7 @@ import { isPerfect, maximumScore } from './scoring';
 
 export const RANKS = [
   { name: 'Iniciante', xp: 0 }, { name: 'Hopefull', xp: 500 }, { name: 'Villan', xp: 1500 },
-  { name: 'Loyal', xp: 3500 }, { name: 'Schout', xp: 7000 }, { name: 'Master', xp: 12000 },
+  { name: 'MEMBER', xp: 2500 }, { name: 'Loyal', xp: 3500 }, { name: 'Schout', xp: 7000 }, { name: 'Master', xp: 12000 },
   { name: 'Power beard', xp: 20000 }, { name: 'BEARD OF MAYHEM', xp: null },
 ] as const;
 export interface Progress { xp: number; completed: string[]; perfect: string[]; best: Record<string, number>; selectedLevel: string }
