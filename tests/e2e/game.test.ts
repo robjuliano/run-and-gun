@@ -62,7 +62,8 @@ test('Julio e Sejones: retratos, bordões, seleção persistida e partida', asyn
     const card = page.locator('.char').filter({ has: page.locator(`[data-action="pick-${id}"]`) });
     assert.ok((await card.textContent())?.includes(name!));
     assert.equal(await card.locator('.quote').textContent(), `“${phrase}”`);
-    assert.ok(await card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0));
+    assert.ok(await card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 100 && img.naturalHeight === 120));
+    await shot(page, `retrato-${id}`);
     await click(page, `pick-${id}`);
     assert.equal(await page.getAttribute(`[data-action="pick-${id}"]`, 'aria-pressed'), 'true');
     await page.reload(); await page.waitForSelector('body[data-ready]');
