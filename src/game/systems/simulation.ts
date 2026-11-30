@@ -1,6 +1,6 @@
 import type { DifficultyId, GameState, PlayerCommand } from '../types';
 import type { GameEvent } from '../events/gameEvents';
-import { COMBAT, PHYSICS, SCORING } from '../config/balance';
+import { COMBAT, PHYSICS, SCORING, TENTS } from '../config/balance';
 import { getCharacter, DEFAULT_CHARACTER_ID } from '../config/characters';
 import { DIFFICULTIES } from '../config/difficulty';
 import { DEFAULT_LEVEL_ID, LEVELS, type LevelConfig } from '../config/levels';
@@ -12,6 +12,7 @@ import { healPlayer } from './combat/damage';
 import { rightLimit, updateSpawning } from './spawning/spawner';
 import { bodyRect, countdown, overlaps } from '../utils/math';
 import type { SimContext } from './context';
+import { updateTents } from './hazards/tents';
 
 export interface MatchOptions { levelId?: string; difficulty?: DifficultyId; players?: { id: string; characterId: string }[]; seed?: number }
 
@@ -33,6 +34,7 @@ export class Simulation {
       crates: this.level.crates.map((c, i) => ({ id: `crate-${i + 1}`, x: c.x, y: c.y - 22, w: 22, h: 22, health: COMBAT.crateHealth, alive: true, drops: c.drops, hitFlash: 0 })),
       pickups: this.level.pickups.map((p, i) => ({ id: `map-pickup-${i + 1}`, x: p.x, y: p.y, vy: 0, heal: Math.round(COMBAT.pickupHeal * DIFFICULTIES[difficulty].healing), active: true })),
       spawned: [], openGates: [], arenaLocked: false,
+      tents: [], tentDrops: 0, nextTentAt: TENTS.firstDrop,
     };
   }
 
@@ -52,6 +54,7 @@ export class Simulation {
     updateBoss(ctx, dt);
     updateProjectiles(ctx, dt);
     this.updateItems(ctx, dt);
+    updateTents(ctx, dt);
 
     if (state.boss.mode === 'defeated') {
       state.status = 'victory';

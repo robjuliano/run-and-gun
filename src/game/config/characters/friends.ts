@@ -44,3 +44,13 @@ export const BORGES = defineCharacter({
   id: 'borges', name: 'Borges', catchphrase: 'Assa Fada!', description: 'Barba cheia e diálogo sempre à mão.', maxHealth: 115, walkSpeed: 82, runSpeed: 138,
   look: { ...DARK, skin: '#bd805a', hair: '#181214', hairStyle: 'short', shirt: '#17161b', accent: '#e6b92e', emblem: '#e6b92e', wide: true, cap: { color: '#dcdad6', brim: '#17161b' }, beard: { color: '#201a1a', tip: '#55504e', length: 6 } },
 });
+
+export const JULIO = defineCharacter({
+  id: 'julio', name: 'Julio', catchphrase: 'Rank UP!', description: 'Cachos, óculos e barba longa: pronto para subir de nível.', voicePitch: 0.9,
+  look: { ...DARK, skin: '#d7a07e', hair: '#493025', hairStyle: 'curly', shirt: '#24232b', sleeves: '#24232b', accent: '#ededeb', emblem: '#e33336', wide: true, glasses: 'clear', glassesFrame: '#151318', beard: { color: '#684a37', tip: '#b5b0a5', length: 8 } },
+});
+
+export const SEJONES = defineCharacter({
+  id: 'sejones', name: 'Sejones', catchphrase: 'Berinjela é LIFE!', description: 'Boné para trás, regata e barba de respeito.',
+  look: { ...DARK, skin: '#b88868', hair: '#252124', hairStyle: 'short', shirt: '#39363c', accent: '#b7b3b1', emblem: '#18161c', wide: true, cap: { color: '#232126', brim: '#141217', backward: true }, glasses: 'clear', glassesFrame: '#151318', beard: { color: '#30292a', tip: '#746c69', length: 6 } },
+});

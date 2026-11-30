@@ -12,10 +12,11 @@ export interface CharacterLook {
   skin: string; hair: string; hairStyle: 'short' | 'curly' | 'bald';
   shirt: string; pants: string; shoes: string; accent: string;
   /** Boné; sem ele o cabelo aparece. */
-  cap?: { color: string; brim: string; patch?: string };
+  cap?: { color: string; brim: string; patch?: string; backward?: boolean };
   /** `length` em pixels abaixo do queixo (0 a 8). */
   beard?: { color: string; tip?: string; length: number };
   glasses?: 'clear' | 'dark';
+  glassesFrame?: string;
   vest?: string; sleeves?: string; emblem?: string; headband?: string;
   wide?: boolean;
 }

@@ -38,6 +38,14 @@ test('evento sem arquivos não causa erro', () => {
   assert.equal(d.request('idle', 1), null);
 });
 
+test('aviso da barraca tem prioridade sobre falas comuns', () => {
+  const d = new VoiceDirector(CHARACTERS[0]!.audio, () => 0);
+  d.setDuration(10, 2, 4);
+  assert.equal(d.request('damage', 10.5), null);
+  assert.equal(d.request('lowHealth', 10.5), null);
+  assert.equal(d.request('death', 10.5)?.interrupt, true);
+});
+
 test('movimento e tiro simultâneos; toque curto não se perde', () => {
   const input = new InputManager();
   input.press('right', 'a'); input.press('fire', 'b'); input.press('jump', 'c'); input.release('jump', 'c');
@@ -68,4 +76,6 @@ test('cada bordão está nas falas do personagem certo', () => {
   assert.equal(phrase.borges, 'Assa Fada!');
   assert.equal(phrase.babu, 'IA pra mim é lixo!');
   assert.equal(phrase.heros, 'Nazarento você, né?');
+  assert.equal(phrase.julio, 'Rank UP!');
+  assert.equal(phrase.sejones, 'Berinjela é LIFE!');
 });

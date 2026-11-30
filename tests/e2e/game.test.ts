@@ -55,6 +55,48 @@ test('inicializa e navega pelos menus', async () => {
   await page.context().close();
 });
 
+test('Julio e Sejones: retratos, bordões, seleção persistida e partida', async () => {
+  const page = await open();
+  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Sejones', 'Berinjela é LIFE!']]) {
+    await click(page, 'select'); await screen(page, 'select');
+    const card = page.locator('.char').filter({ has: page.locator(`[data-action="pick-${id}"]`) });
+    assert.ok((await card.textContent())?.includes(name!));
+    assert.equal(await card.locator('.quote').textContent(), `“${phrase}”`);
+    assert.ok(await card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0));
+    await click(page, `pick-${id}`);
+    assert.equal(await page.getAttribute(`[data-action="pick-${id}"]`, 'aria-pressed'), 'true');
+    await page.reload(); await page.waitForSelector('body[data-ready]');
+    await click(page, 'play');
+    assert.equal((await player(page)).characterId, id);
+    await page.keyboard.down('Space'); await page.waitForTimeout(250); await page.keyboard.up('Space');
+    assert.ok(await page.evaluate(() => window.__game!.sim!.state.projectiles.some((p) => p.active)));
+    await shot(page, `personagem-${id}`);
+    await page.keyboard.press('Escape'); await click(page, 'menu'); await screen(page, 'menu');
+  }
+  await page.context().close();
+});
+
+test('barraca: queda com dano, aviso falado ao pousar e reinício limpo', async () => {
+  const page = await open();
+  const audio = page.waitForResponse((r) => r.url().endsWith('/audio/announcer/tent-landed.mp3') && r.ok());
+  await click(page, 'play');
+  await page.evaluate(() => { window.__game!.sim!.state.nextTentAt = 0; });
+  await page.waitForFunction(() => window.__game!.sim!.state.tents.length === 1);
+  await page.evaluate(() => { const s = window.__game!.sim!.state; s.tents[0]!.x = s.players[0]!.x; });
+  await page.waitForFunction(() => window.__game!.sim!.state.tents[0]?.phase === 'falling');
+  await shot(page, 'barraca-caindo');
+  await page.waitForFunction(() => window.__game!.sim!.state.tents[0]?.phase === 'landed');
+  await audio;
+  assert.equal((await player(page)).health, 80);
+  assert.equal(await page.evaluate(() => window.__game!.renderer.bubble?.text), 'Barraca Armada');
+  await shot(page, 'barraca-armada');
+  await page.waitForTimeout(500); assert.equal((await player(page)).health, 80);
+  await page.keyboard.press('Escape'); await click(page, 'restart');
+  assert.equal(await page.evaluate(() => window.__game!.sim!.state.tentDrops), 0);
+  assert.equal((await player(page)).health, 100);
+  await page.context().close();
+});
+
 test('teclado: andar, correr, pular, agachar, atirar, pausar e reiniciar', async () => {
   const page = await open();
   await click(page, 'play');

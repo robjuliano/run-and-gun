@@ -132,6 +132,26 @@ export class AudioManager {
     return choice;
   }
 
+  /** Avisos do cenário têm prioridade sobre as falas comuns do personagem. */
+  announce(text: string, file: string): void {
+    this.stopVoices();
+    const request = this.voiceRequest;
+    this.director?.setDuration(this.clock(), 2, 4);
+    if (this.settings.subtitles) this.onSubtitle(text);
+    if (this.settings.voice <= 0) return;
+    const speak = () => this.speech.speak(text, {
+      lang: 'pt-BR', pitch: 1, rate: 1.05, volume: this.settings.voice,
+      onEnd: () => {}, onFail: () => {},
+    });
+    if (!this.ctx) { speak(); return; }
+    void this.load(file).then((buffer) => {
+      if (request !== this.voiceRequest) return;
+      if (!buffer) { speak(); return; }
+      this.director?.setDuration(this.clock(), buffer.duration);
+      this.voiceNodes.push(this.playBuffer(buffer, 'voice'));
+    });
+  }
+
   private babble(choice: VoiceChoice): void {
     const ctx = this.ctx;
     if (!ctx) return;

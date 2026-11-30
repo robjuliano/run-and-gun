@@ -55,6 +55,10 @@ substitui a trilha sintetizada:
 Música e efeitos aceitam `.mp3`, `.ogg`, `.wav` ou `.m4a` (`.mp3` e `.wav` são os mais compatíveis).
 
 ## Controle de excesso
+O pouso das barracas toca `public/assets/audio/announcer/tent-landed.mp3` com a frase **“Barraca Armada”**.
+Esse aviso usa o volume de vozes e tem prioridade sobre falas comuns; sem o arquivo, usa a voz do aparelho.
+Para recriar o MP3: `python -m edge_tts --voice=pt-BR-AntonioNeural --text="Barraca Armada" --write-media=public/assets/audio/announcer/tent-landed.mp3`.
+
 `systems/audio/voiceDirector.ts`: sorteio sem repetir a última fala, intervalo e chance por evento, uma fala
 por vez, interrupção só por evento mais importante. Volumes de música, efeitos e vozes ficam em Configurações.
 Navegadores liberam áudio somente após o primeiro toque ou tecla.

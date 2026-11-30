@@ -15,6 +15,7 @@ export type GameEvent =
   | { type: 'crateDestroyed'; x: number; y: number }
   | { type: 'pickup'; playerId: string; heal: number; x: number; y: number }
   | { type: 'gateOpened'; section: number }
+  | { type: 'tentLanded'; x: number; y: number }
   | { type: 'bossEncounter' }
   | { type: 'bossPhase2' }
   | { type: 'bossDefeated'; x: number; y: number }

@@ -37,6 +37,12 @@ Observação: não há `package-lock.json`; o primeiro `npm install` o cria (fa�
 | Descer de plataforma | S + W | ▼ + PULO |
 | Pausar | ESC | II |
 
+## Barracas
+Durante a fase podem cair até três barracas azuis e amarelas. Um aviso marca a queda: saia da área para evitar
+20 de dano (na dificuldade normal). Ao pousar, a barraca anuncia **“Barraca Armada”** e fica no cenário por seis
+segundos, sem causar mais dano ou bloquear a passagem. As quedas têm pelo menos 32 segundos de intervalo
+e não começam durante o chefão.
+
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
 no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas. O servidor (`scripts/serve.mjs`,

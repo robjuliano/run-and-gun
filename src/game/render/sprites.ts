@@ -55,13 +55,14 @@ function humanoid(px: Px, look: Look, pose: Pose): void {
   else { px(11, 9 + bob, 10, 2, look.hair); px(11, 11 + bob, 2, 4, look.hair); }
   if (style === 'curly') { block(10, 6 + bob, 11, 4, look.hair); for (const [cx, cy] of [[11, 5], [15, 4], [19, 5], [9, 8], [10, 12]] as const) px(cx, cy + bob, 2, 2, look.hair); }
   if (look.cap) {
-    block(11, 6 + bob, 10, 5, look.cap.color); px(18, 10 + bob, 7, 2, look.cap.brim);
+    block(11, 6 + bob, 10, 5, look.cap.color); px(look.cap.backward ? 6 : 18, 10 + bob, 7, 2, look.cap.brim);
+    if (look.cap.backward) px(17, 8 + bob, 4, 1, look.accent);
     if (look.cap.patch) px(17, 7 + bob, 3, 2, look.cap.patch);
   }
   px(14, 13 + bob, 2, 2, '#b9755a');
   if (look.glasses) {
     const lens = look.glasses === 'dark' ? OUT : '#bfe6f2';
-    px(14, 12 + bob, 8, 1, '#d9c27a'); px(17, 12 + bob, 4, 3, lens); px(18, 12 + bob, 1, 1, '#ffffff');
+    px(14, 12 + bob, 8, 1, look.glassesFrame ?? '#d9c27a'); px(17, 12 + bob, 4, 3, lens); px(18, 12 + bob, 1, 1, '#ffffff');
   } else px(18, 12 + bob, 2, 2, OUT);
   if (look.headband) px(11, 18 + bob, 9, 2, look.headband);
   if (look.beard) {
@@ -157,4 +158,26 @@ export function crateSheet(): Sheet {
 
 export function medkitSheet(): Sheet {
   return strip(1, 14, 14, (px) => { px(0, 2, 14, 12, OUT); px(1, 3, 12, 10, '#f4efe2'); px(5, 4, 4, 8, '#e0332b'); px(3, 6, 8, 4, '#e0332b'); });
+}
+
+/** Barraca azul com teto e varetas amarelas, inspirada na referência enviada. */
+export function tentSheet(): Sheet {
+  return strip(1, 76, 50, (px, _frame, g) => {
+    const panel = (points: [number, number][], fill: string) => {
+      g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2; g.stroke();
+    };
+    panel([[2, 43], [12, 18], [24, 6], [39, 1], [53, 5], [62, 15], [74, 43], [54, 49]], '#284f80');
+    panel([[3, 43], [13, 19], [34, 8], [54, 45]], '#316493');
+    panel([[34, 8], [53, 6], [62, 16], [73, 43], [54, 46]], '#23476c');
+    panel([[13, 18], [24, 6], [39, 1], [53, 5], [59, 12], [34, 8]], '#d4df29');
+    panel([[9, 41], [22, 21], [33, 10], [46, 42]], '#a7bec7');
+    g.strokeStyle = '#f0f2db'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(33, 11); g.lineTo(29, 41); g.moveTo(9, 41); g.lineTo(47, 43); g.stroke();
+    g.strokeStyle = '#e2dc38'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(3, 43); g.lineTo(13, 18); g.lineTo(24, 6);
+    g.moveTo(34, 8); g.lineTo(54, 46); g.moveTo(53, 6); g.lineTo(62, 16); g.lineTo(73, 43); g.stroke();
+    panel([[2, 42], [54, 46], [74, 42], [74, 46], [54, 49], [2, 46]], '#171c22');
+    px(0, 46, 4, 2, '#d7d9c9'); px(53, 48, 4, 2, '#d7d9c9'); px(72, 44, 4, 2, '#d7d9c9');
+  });
 }

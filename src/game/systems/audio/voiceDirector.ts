@@ -48,5 +48,8 @@ export class VoiceDirector {
   }
 
   /** Ajusta a ocupação quando a duração real do arquivo é conhecida. */
-  setDuration(now: number, seconds: number): void { this.busyUntil = now + seconds; }
+  setDuration(now: number, seconds: number, priority?: number): void {
+    this.busyUntil = now + seconds;
+    if (priority !== undefined) this.currentPriority = priority;
+  }
 }

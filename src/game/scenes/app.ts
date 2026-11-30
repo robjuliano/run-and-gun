@@ -174,6 +174,7 @@ export class App {
     if (sfx) this.audio.sfx(sfx);
     const voice = VOICE_FOR_EVENT[event.type];
     if (voice) this.audio.voice(voice);
+    if (event.type === 'tentLanded') this.audio.announce('Barraca Armada', 'assets/audio/announcer/tent-landed.mp3');
     if (event.type === 'bossEncounter') { this.audio.playMusic('boss'); this.renderer.banner = { text: 'CHEFÃO!', time: 1.8 }; }
     if (event.type === 'gateOpened') this.renderer.banner = { text: 'ÁREA LIMPA!', time: 1.4 };
     if (event.type === 'bossPhase2') this.renderer.banner = { text: 'ELE FICOU BRAVO!', time: 1.6 };

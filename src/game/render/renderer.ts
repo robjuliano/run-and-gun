@@ -10,7 +10,7 @@ import type { AssetStore } from './assets';
 import { Background } from './background';
 import { Effects } from './effects';
 import { drawHud, text } from './hud';
-import { bossSheet, crateSheet, makeCanvas, medkitSheet, meleeSheet, playerSheet, rangedSheet, type Sheet } from './sprites';
+import { bossSheet, crateSheet, makeCanvas, medkitSheet, meleeSheet, playerSheet, rangedSheet, tentSheet, type Sheet } from './sprites';
 
 export function animationFor(p: PlayerState): AnimationName {
   if (!p.alive) return 'death';
@@ -27,7 +27,7 @@ export class Renderer {
   readonly effects = new Effects();
   private g: CanvasRenderingContext2D;
   private background: Background;
-  private sheets: { melee: Sheet; ranged: Sheet; boss: Sheet; crate: Sheet; medkit: Sheet };
+  private sheets: { melee: Sheet; ranged: Sheet; boss: Sheet; crate: Sheet; medkit: Sheet; tent: Sheet };
   private players = new Map<string, Sheet>();
   private tinted = new Map<CanvasImageSource, HTMLCanvasElement>();
   private ground?: CanvasImageSource;
@@ -47,6 +47,7 @@ export class Renderer {
       melee: custom('assets/enemies/melee.png', meleeSheet), ranged: custom('assets/enemies/ranged.png', rangedSheet),
       boss: custom('assets/bosses/boss.png', bossSheet), crate: custom('assets/tilesets/crate.png', crateSheet),
       medkit: custom('assets/effects/medkit.png', medkitSheet),
+      tent: tentSheet(),
     };
     this.ground = assets.image('assets/tilesets/ground.png');
   }
@@ -110,6 +111,7 @@ export class Renderer {
     for (const item of state.pickups) if (item.active) this.sprite(this.sheets.medkit, 0, item.x, item.y - 1 - Math.abs(Math.sin(state.time * 4)) * 3, false);
     for (const e of state.enemies) this.drawEnemy(e, state.time);
     this.drawBoss(state);
+    this.drawTents(state);
     for (const p of state.players) this.drawPlayer(p, state.time);
     this.drawProjectiles(state, level);
     this.effects.draw(g);
@@ -197,6 +199,20 @@ export class Renderer {
     if (p.alive && p.invulnerable > 0 && Math.floor(time * 16) % 2 === 0) this.g.globalAlpha = 0.35;
     this.sprite(this.characterSheet(character), frame, p.x, p.y + 1, p.facing === -1);
     this.g.globalAlpha = 1;
+  }
+
+  private drawTents(state: GameState): void {
+    const g = this.g;
+    for (const tent of state.tents) {
+      if (tent.phase !== 'landed') {
+        g.fillStyle = 'rgba(255,74,52,.25)'; g.fillRect(tent.x - tent.w / 2, tent.groundY - 4, tent.w, 4);
+        if (Math.floor(state.time * 7) % 2 === 0) text(g, '▼ BARRACA! ▼', tent.x, 28, '#fff36a', 10, 'center');
+      }
+      if (tent.phase === 'warning') continue;
+      g.globalAlpha = tent.phase === 'landed' ? Math.min(1, tent.timer) : 1;
+      this.sprite(this.sheets.tent, 0, tent.x, tent.y, false);
+      g.globalAlpha = 1;
+    }
   }
 
   private drawProjectiles(state: GameState, level: LevelConfig): void {

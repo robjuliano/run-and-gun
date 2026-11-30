@@ -4,7 +4,7 @@
 
 Os retratos da tela de seleção vêm das fotos enviadas (`public/assets/characters/*-avatar.png`); apague o arquivo para voltar ao retrato desenhado por código.
 
-Há 9 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
+Há 11 personagens do grupo (`config/characters/friends.ts`) e o genérico Zé Novato (`rookie.ts`).
 Descrições e atributos são **provisórios**.
 
 | Personagem | ID (usado nos arquivos) | Bordão |
@@ -18,6 +18,8 @@ Descrições e atributos são **provisórios**.
 | Toom | `toom` | a definir |
 | Babu | `babu` | IA pra mim é lixo! |
 | Borges | `borges` | Assa Fada! |
+| Julio | `julio` | Rank UP! |
+| Sejones | `sejones` | Berinjela é LIFE! |
 
 O campo `catchphrase` vira a fala de seleção (`select-1`), início (`level-start-1`) e vitória (`victory-1`)
 e a primeira fala de inimigo derrotado (`enemy-defeated-1`). As demais falas são provisórias. O visual foi desenhado a partir das fotos
@@ -38,7 +40,9 @@ export const NOVO = defineCharacter({
 Inclua em `CHARACTERS` (`config/characters/index.ts`) e rode `npm test`, que valida a configuração.
 Nenhuma lógica central precisa mudar.
 
-`look` aceita `cap`, `beard` (`length` de 0 a 8, `tip` para pontas grisalhas), `glasses` (`clear`/`dark`),
+As cores do sprite do Sejones foram escolhidas a partir da foto em preto e branco.
+
+`look` aceita `cap` (`backward: true` para boné para trás), `beard` (`length` de 0 a 8, `tip` para pontas grisalhas), `glasses` (`clear`/`dark`), `glassesFrame` (cor da armação),
 `vest`, `sleeves`, `emblem`, `headband` e `wide`.
 
 Para controlar animações, quadros ou caminhos, escreva o objeto `CharacterConfig` completo.

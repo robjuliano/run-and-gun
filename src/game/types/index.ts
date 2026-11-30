@@ -39,6 +39,12 @@ export interface Projectile {
 export interface CrateState { id: string; x: number; y: number; w: number; h: number; health: number; alive: boolean; drops: boolean; hitFlash: number }
 export interface PickupState { id: string; x: number; y: number; vy: number; heal: number; active: boolean }
 
+/** Barraca: x é o centro e y é a base, como nos corpos físicos. */
+export interface TentState {
+  id: string; x: number; y: number; w: number; h: number; vy: number; groundY: number;
+  phase: 'warning' | 'falling' | 'landed'; timer: number; hitPlayers: string[];
+}
+
 export type MatchStatus = 'playing' | 'victory' | 'defeat';
 
 /** Estado completo e serializável (JSON) de uma partida. Não guarda nada de renderização. */
@@ -47,5 +53,6 @@ export interface GameState {
   time: number; tick: number; score: number; kills: number; seed: number; nextId: number;
   players: PlayerState[]; enemies: EnemyState[]; boss: BossState;
   projectiles: Projectile[]; crates: CrateState[]; pickups: PickupState[];
+  tents: TentState[]; tentDrops: number; nextTentAt: number;
   spawned: string[]; openGates: number[]; arenaLocked: boolean;
 }

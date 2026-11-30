@@ -24,14 +24,16 @@ export function portraitCanvas(look: CharacterLook): HTMLCanvasElement {
     for (const [x, y] of [[14, 5], [19, 4], [25, 5], [31, 7], [11, 11], [34, 12], [12, 17], [33, 18]] as const) block(x, y, 4, 4, look.hair);
   }
   if (look.cap) {
-    block(13, 6, 22, 11, look.cap.color); block(12, 17, 24, 3, look.cap.brim);
+    block(13, 6, 22, 11, look.cap.color);
+    if (look.cap.backward) { block(32, 17, 9, 5, look.cap.brim); block(16, 13, 16, 3, look.cap.brim); px(18, 14, 2, 1, look.accent); px(23, 14, 2, 1, look.accent); }
+    else block(12, 17, 24, 3, look.cap.brim);
     if (look.cap.patch) block(20, 9, 8, 5, look.cap.patch);
   }
   // sobrancelhas, olhos, nariz
   px(17, 21, 5, 1, look.hair); px(26, 21, 5, 1, look.hair);
   px(18, 24, 3, 2, OUT); px(27, 24, 3, 2, OUT);
   if (look.glasses) {
-    const frame = look.glasses === 'dark' ? '#d9c27a' : '#f2f2f2';
+    const frame = look.glassesFrame ?? (look.glasses === 'dark' ? '#d9c27a' : '#f2f2f2');
     for (const x of [16, 26]) { px(x, 22, 7, 6, frame); px(x + 1, 23, 5, 4, look.glasses === 'dark' ? '#241c30' : '#bfe6f2'); px(x + 1, 23, 2, 1, '#ffffff'); }
     if (look.glasses === 'clear') { px(18, 24, 2, 2, OUT); px(28, 24, 2, 2, OUT); }
     px(23, 23, 3, 1, frame);
