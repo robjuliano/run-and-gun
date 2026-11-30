@@ -228,9 +228,9 @@ test('berinjela gigante: causa dano na queda e no contato, tiros destroem', asyn
   assert.ok((await player(page)).health > 0); await page.context().close();
 });
 
-test('Julio, Serjones e Bearded666: retratos, bordões, seleção persistida e partida', async () => {
+test('personagens: retratos, bordões, seleção persistida e partida', async () => {
   const page = await open();
-  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!'], ['bearded666', 'Bearded666', 'Swing that club, if you know what i mean!']]) {
+  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!'], ['bearded666', 'Bearded666', 'Swing that club, if you know what i mean!'], ['toom', 'Toom', 'Adoro as véia, manda tudo pra cá!'], ['mike', 'Mike Baguncinha', 'Sabores']]) {
     await click(page, 'select'); await screen(page, 'select');
     const card = page.locator('.char').filter({ has: page.locator(`[data-action="pick-${id}"]`) });
     assert.ok((await card.textContent())?.includes(name!));

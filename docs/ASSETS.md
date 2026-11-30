@@ -6,7 +6,7 @@ Toda a arte atual é provisória, original e gerada por código. `npm run sprite
 | Arquivo em `public/assets/` | Tamanho | Quadros |
 |---|---|---|
 | `characters/<id>.png` | 608×40 | 19 quadros 32×40, olhando para a direita |
-| `characters/<id>-avatar.png` | 100×120 (proporção 5:6) | retrato da seleção; os 12 amigos usam recortes das fotos em pixel art, com fundo em faixas roxas |
+| `characters/<id>-avatar.png` | 100×120 (proporção 5:6) | retrato da seleção; os 13 amigos usam recortes das fotos em pixel art, com fundo em faixas roxas |
 | `enemies/melee.png` | 192×40 | 0-3 andar, 4 preparar, 5 golpe |
 | `enemies/ranged.png` | 96×40 | parado, mirar, disparo |
 | `bosses/boss.png` | 264×72 | 3 quadros 88×72 (normal, carregando, furioso), olhando para a esquerda |

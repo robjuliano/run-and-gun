@@ -33,7 +33,7 @@ export const LEANDRO = defineCharacter({
   look: { ...DARK, skin: '#8a5538', hair: '#2a2426', hairStyle: 'short', shirt: '#eeeae6', vest: '#6a2436', accent: '#d9b45a', beard: { color: '#171214', length: 5 }, glasses: 'dark' },
 });
 export const TOOM = defineCharacter({
-  id: 'toom', name: 'Toom', description: 'Colete jeans cheio de patches e coturno.', fireCooldown: 0.17, damage: 10, maxHealth: 95,
+  id: 'toom', name: 'Toom', catchphrase: 'Adoro as véia, manda tudo pra cá!', description: 'Colete jeans cheio de patches e coturno.', fireCooldown: 0.17, damage: 10, maxHealth: 95,
   look: { ...DARK, skin: '#d79c78', hair: '#2e1e16', hairStyle: 'short', shirt: '#1c1a22', vest: '#43607f', sleeves: '#24222a', accent: '#e8a52e', emblem: '#d8342a', headband: '#2b3550', cap: { color: '#232c45', brim: '#171d30', patch: '#c9772e' }, beard: { color: '#3a2418', length: 4 } },
 });
 export const BABU = defineCharacter({
@@ -60,3 +60,8 @@ export const BEARDED666 = defineCharacter({
   look: { ...DARK, skin: '#c18b6c', hair: '#39291f', hairStyle: 'short', shirt: '#18151c', vest: '#242229', sleeves: '#242229', accent: '#c4c3c0', emblem: '#9b332d', cap: { color: '#1d1b20', brim: '#131116' }, glasses: 'dark', glassesFrame: '#c5c4c1', beard: { color: '#78512f', tip: '#9a926b', length: 8 } },
 });
 for (const line of Object.values(BEARDED666.audio).flat()) if (line.text === BEARDED666.catchphrase) line.lang = 'en-US';
+
+export const MIKE = defineCharacter({
+  id: 'mike', name: 'Mike Baguncinha', catchphrase: 'Sabores', description: 'Boné preto, moletom e um sorriso de quem chegou para a bagunça.',
+  look: { ...DARK, skin: '#c28d69', hair: '#211a17', hairStyle: 'short', shirt: '#17161c', sleeves: '#17161c', accent: '#c2a367', emblem: '#c2a367', wide: true, cap: { color: '#18171d', brim: '#111016', patch: '#e2dfd5' }, beard: { color: '#211a17', length: 4 } },
+});

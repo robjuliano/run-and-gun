@@ -79,6 +79,8 @@ test('cada bordão está nas falas do personagem certo', () => {
   assert.equal(phrase.julio, 'Rank UP!');
   assert.equal(phrase.sejones, 'Berinjela é LIFE!');
   assert.equal(phrase.bearded666, 'Swing that club, if you know what i mean!');
+  assert.equal(phrase.toom, 'Adoro as véia, manda tudo pra cá!');
+  assert.equal(phrase.mike, 'Sabores');
 });
 
 test('bordão do Bearded666 usa inglês em todos os eventos de assinatura', () => {

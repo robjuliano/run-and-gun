@@ -85,6 +85,7 @@ export const TRANSLATIONS: [string, string, string][] = [
   ['Cachos, óculos e barba longa: pronto para subir de nível.', 'Curls, glasses and a long beard: ready to rank up.', 'Rizos, gafas y barba larga: listo para subir de rango.'],
   ['Boné para trás, regata e barba de respeito.', 'Backwards cap, tank top and a mighty beard.', 'Gorra hacia atrás, camiseta de tirantes y barba imponente.'],
   ['Boina preta, couro e uma barba sem fim.', 'Black flat cap, leather and an endless beard.', 'Boina negra, cuero y una barba interminable.'],
+  ['Boné preto, moletom e um sorriso de quem chegou para a bagunça.', 'Black cap, hoodie and a smile ready for mischief.', 'Gorra negra, sudadera y una sonrisa lista para armar lío.'],
   ['Voluntário da quebrada. Chegou atrasado, mas chegou armado de coragem.', 'The neighborhood volunteer. Late to the party, but armed with courage.', 'El voluntario del barrio. Llegó tarde, pero armado de valor.'],
   ['Centro da Quebrada', 'Neighborhood Center', 'Centro del barrio'], ['Bosque dos Barbados', 'Bearded Woods', 'Bosque de los barbudos'],
   ['Dunas da Discórdia', 'Dunes of Discord', 'Dunas de la discordia'], ['Porto Sem Lei', 'Lawless Harbor', 'Puerto sin ley'], ['Forja de Fogo', 'Fire Forge', 'Forja de fuego'],
