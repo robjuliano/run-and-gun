@@ -78,13 +78,13 @@ export class Screens {
       const image = portrait(c.id);
       image.setAttribute('aria-label', `Retrato de ${c.name}`);
       return el('div', { class: `card char${c.id === selected ? ' is-selected' : ''}` }, image, el('div', {}, el('h2', {}, c.name), el('p', { class: 'char-description' }, c.description), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
-        el('p', { class: 'char-stats' }, `Vida ${c.maxHealth} · Velocidade ${c.walkSpeed}/${c.runSpeed} · Dano ${c.damage}`), pick));
+        el('p', { class: 'char-stats' }, el('span', {}, `Vida ${c.maxHealth} · Dano ${c.damage}`), el('span', {}, `Vel. ${c.walkSpeed}/${c.runSpeed}`)), pick));
     });
     this.show('select', true, 0,
       el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()),
         el('div', { class: 'selection-heading' }, el('h2', { id: 'selection-title' }, 'Escolha seu personagem'), el('p', {}, `${CHARACTERS.length} personagens · Escolha e entre na ação`))),
       el('div', { class: 'roster-scroll', role: 'region', 'aria-labelledby': 'selection-title' }, el('div', { class: 'roster' }, ...cards)),
-      el('footer', { class: 'selection-footer' }, el('p', { class: 'selection-summary', 'aria-live': 'polite' }, 'Selecionado: ', el('strong', {}, character.name)),
+      el('footer', { class: 'selection-footer' }, el('div', { class: 'selection-details' }, el('p', { class: 'selection-summary', 'aria-live': 'polite' }, 'Selecionado: ', el('strong', {}, character.name)), el('p', { class: 'selection-description' }, character.description)),
         this.button(`Jogar com ${character.name}`, 'play', () => this.actions.play())));
     const scroller = this.root.querySelector('.roster-scroll')!;
     if (previousScroll !== undefined) scroller.scrollTop = previousScroll;
@@ -117,7 +117,7 @@ export class Screens {
     const row = (a: string, k: string, t: string) => el('tr', {}, el('td', {}, a), el('td', {}, k), el('td', {}, t));
     this.show('controls', true, 0, el('h2', {}, 'Controles'),
       el('div', { class: 'card' }, el('table', {}, row('Ação', 'Teclado', 'Toque'), row('Mover', 'A/D ◀ ▶', '◀ ▶'), row('Correr', 'Shift', 'toque 2x'),
-        row('Pular', 'W ▲', 'PULO'), row('Agachar', 'S ▼', '▼'), row('Atirar', 'Espaço', 'FOGO'), row('Pausar', 'ESC', 'II'), row('Descer', 'S + W', '▼ + PULO'))),
+        row('Pular', 'W ▲', 'PULO'), row('Agachar', 'S ▼', '▼'), row('Atirar', 'Espaço', 'FOGO'), row('Barraca: entrar/sair', 'E', 'ENTRAR / SAIR'), row('Pausar', 'ESC', 'II'), row('Descer', 'S + W', '▼ + PULO'))),
       el('p', {}, 'Tiro rosa baixo: pule. Tiro alto: agache.'),
       el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
   }

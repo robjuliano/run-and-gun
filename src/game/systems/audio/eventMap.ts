@@ -9,5 +9,5 @@ export const VOICE_FOR_EVENT: Partial<Record<GameEventType, AudioEvent>> = {
 export type SfxName = 'shoot' | 'enemyShot' | 'jump' | 'hit' | 'hurt' | 'explosion' | 'pickup' | 'gate' | 'ui';
 export const SFX_FOR_EVENT: Partial<Record<GameEventType, SfxName>> = {
   playerShot: 'shoot', enemyShot: 'enemyShot', playerJump: 'jump', impact: 'hit', playerDamaged: 'hurt', enemyKilled: 'explosion',
-  explosion: 'explosion', crateDestroyed: 'explosion', bossDefeated: 'explosion', pickup: 'pickup', gateOpened: 'gate',
+  explosion: 'explosion', crateDestroyed: 'explosion', tentDestroyed: 'explosion', bossDefeated: 'explosion', pickup: 'pickup', gateOpened: 'gate',
 };

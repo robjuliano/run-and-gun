@@ -33,15 +33,21 @@ Observação: não há `package-lock.json`; o primeiro `npm install` o cria (fa�
 | Correr | Shift | toque duplo na direção |
 | Pular | W ou ▲ | PULO |
 | Agachar | S ou ▼ | ▼ |
+| Entrar/sair da barraca | E | ENTRAR / SAIR (perto da barraca) |
 | Atirar | Espaço | FOGO |
 | Descer de plataforma | S + W | ▼ + PULO |
 | Pausar | ESC | II |
 
 ## Barracas
 Durante a fase podem cair até três barracas azuis e amarelas. Um aviso marca a queda: saia da área para evitar
-20 de dano (na dificuldade normal). Ao pousar, a barraca anuncia **“Barraca Armada”** e fica no cenário por seis
+20 de dano (na dificuldade normal). Ao pousar, a barraca anuncia **“Barraca Armada”** e fica no cenário por 18
 segundos, sem causar mais dano ou bloquear a passagem. As quedas têm pelo menos 32 segundos de intervalo
 e não começam durante o chefão.
+
+Chegue perto e pressione **E** (ou **ENTRAR** no celular) para se abrigar e ouvir **“Assa Fadaaaaaa!”**.
+Dentro dela, o personagem fica protegido e não atira. Pressione E, mova-se ou pule para sair.
+Também é possível destruir a barraca com tiros: ela tem 30 de resistência. Se for destruída ou desaparecer,
+quem estiver dentro sai automaticamente, com meio segundo de proteção.
 
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou

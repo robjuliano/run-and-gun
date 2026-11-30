@@ -25,6 +25,7 @@ export class Effects {
   handle(event: GameEvent): void {
     switch (event.type) {
       case 'tentLanded': this.burst(event.x, event.y - 2, 18, 85, ['#c6b48c', '#eee2bc'], 3); this.shake = Math.max(this.shake, 0.15); break;
+      case 'tentDestroyed': this.burst(event.x, event.y, 24, 100, ['#284f80', '#d4df29', '#a7bec7'], 4); this.shake = Math.max(this.shake, 0.15); break;
       case 'impact': this.burst(event.x, event.y, 5, 70, ['#fff3a0', '#ffb02e'], 2); break;
       case 'enemyKilled': this.burst(event.x, event.y, 16, 110, ['#ffb02e', '#ff4d3d', '#fff4d6'], 3); this.add({ x: event.x, y: event.y - 16, vy: -26, life: 0.9, text: `+${event.score}`, color: '#fff3a0' }); break;
       case 'crateDestroyed': this.burst(event.x, event.y, 14, 120, ['#c98d4a', '#7a4c22'], 4); break;

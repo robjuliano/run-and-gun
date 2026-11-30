@@ -16,6 +16,8 @@ export type GameEvent =
   | { type: 'pickup'; playerId: string; heal: number; x: number; y: number }
   | { type: 'gateOpened'; section: number }
   | { type: 'tentLanded'; x: number; y: number }
+  | { type: 'tentEntered'; playerId: string; x: number; y: number }
+  | { type: 'tentDestroyed'; x: number; y: number }
   | { type: 'bossEncounter' }
   | { type: 'bossPhase2' }
   | { type: 'bossDefeated'; x: number; y: number }

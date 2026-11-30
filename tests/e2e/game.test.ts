@@ -70,6 +70,11 @@ test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e 
       assert.equal(await page.locator('[data-screen="select"]').evaluate((s) => s.scrollHeight > s.clientHeight), false);
     };
     await visibleActions();
+    if (viewport.width >= 1280) {
+      assert.ok(await list.evaluate((s) => s.scrollHeight <= s.clientHeight + 1), 'os 12 personagens cabem sem rolar');
+      const grid = (await page.locator('.roster').boundingBox())!;
+      assert.ok(grid.width >= viewport.width * 0.95, 'grade aproveita a largura disponível');
+    }
     await list.evaluate((s) => { s.scrollTop = s.scrollHeight; });
     await visibleActions();
     const before = await list.evaluate((s) => s.scrollTop);
@@ -128,6 +133,31 @@ test('barraca: queda com dano, aviso falado ao pousar e reinício limpo', async 
   assert.equal(await page.evaluate(() => window.__game!.sim!.state.tentDrops), 0);
   assert.equal((await player(page)).health, 100);
   await page.context().close();
+});
+
+test('barraca interativa: E e toque entram com áudio, sair e destruir a tiros', async () => {
+  for (const touch of [false, true]) {
+    const page = await open(touch ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : undefined);
+    await click(page, 'play');
+    await page.evaluate(() => {
+      const s = window.__game!.sim!.state, p = s.players[0]!;
+      s.tents.push({ id: 'test-shelter', x: p.x, y: p.y, w: 76, h: 50, vy: 0, groundY: p.y, phase: 'landed', timer: 18, hitPlayers: [], health: 30, hitFlash: 0 });
+    });
+    const audio = page.waitForResponse((r) => r.url().endsWith('/audio/announcer/tent-entered.mp3') && r.ok());
+    if (touch) await page.tap('[data-btn="interact"]'); else await page.keyboard.press('e');
+    await page.waitForFunction(() => !!window.__game!.sim!.state.players[0]!.tentId);
+    await audio;
+    assert.equal(await page.evaluate(() => window.__game!.renderer.bubble?.text), 'Assa Fadaaaaaa!');
+    await shot(page, touch ? 'barraca-abrigo-celular' : 'barraca-abrigo');
+    if (touch) { assert.equal(await page.locator('[data-btn="interact"]').textContent(), 'SAIR'); await page.tap('[data-btn="interact"]'); }
+    else await page.keyboard.press('e');
+    await page.waitForFunction(() => !window.__game!.sim!.state.players[0]!.tentId);
+    await page.keyboard.down('Space');
+    await page.waitForFunction(() => window.__game!.sim!.state.tents.length === 0);
+    await page.keyboard.up('Space');
+    assert.equal((await player(page)).health, 100);
+    await page.context().close();
+  }
 });
 
 test('teclado: andar, correr, pular, agachar, atirar, pausar e reiniciar', async () => {

@@ -49,7 +49,7 @@ test('aviso da barraca tem prioridade sobre falas comuns', () => {
 test('movimento e tiro simultâneos; toque curto não se perde', () => {
   const input = new InputManager();
   input.press('right', 'a'); input.press('fire', 'b'); input.press('jump', 'c'); input.release('jump', 'c');
-  assert.deepEqual(input.sample(), { left: false, right: true, jump: true, crouch: false, fire: true, run: false });
+  assert.deepEqual(input.sample(), { left: false, right: true, jump: true, crouch: false, fire: true, run: false, interact: false });
   assert.equal(input.sample().jump, false);
 });
 

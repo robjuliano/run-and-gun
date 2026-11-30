@@ -4,6 +4,7 @@ export type Button = keyof PlayerCommand;
 export const KEY_MAP: Record<string, Button> = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyW: 'jump', ArrowUp: 'jump',
   KeyS: 'crouch', ArrowDown: 'crouch', Space: 'fire', ShiftLeft: 'run', ShiftRight: 'run',
+  KeyE: 'interact',
 };
 const DOUBLE_TAP_MS = 300;
 
@@ -40,7 +41,7 @@ export class InputManager {
 
   sample(): PlayerCommand {
     const on = (b: Button) => this.isHeld(b) || this.tapped.has(b);
-    const command = { left: on('left'), right: on('right'), jump: on('jump'), crouch: on('crouch'), fire: on('fire'), run: on('run') || this.dash !== null };
+    const command = { left: on('left'), right: on('right'), jump: on('jump'), crouch: on('crouch'), fire: on('fire'), run: on('run') || this.dash !== null, interact: on('interact') };
     this.tapped.clear();
     return command;
   }

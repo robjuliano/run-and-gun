@@ -20,5 +20,5 @@ export const SCORING = { timeBonusLimit: 240, timeBonusPerSecond: 10 } as const;
 
 export const TENTS = {
   maxDrops: 3, firstDrop: 18, minInterval: 32, intervalVariation: 16,
-  width: 76, height: 50, warningTime: 1, gravity: 520, damage: 20, landedDuration: 6,
+  width: 76, height: 50, warningTime: 1, gravity: 520, damage: 20, landedDuration: 18, health: 30, interactRange: 12,
 } as const;

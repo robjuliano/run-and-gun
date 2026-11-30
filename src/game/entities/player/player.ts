@@ -5,6 +5,7 @@ import { bodyRect, clamp, countdown, overlaps } from '../../utils/math';
 import { moveBody } from '../../systems/physics';
 import { fireProjectile } from '../../systems/combat/projectiles';
 import type { SimContext } from '../../systems/context';
+import { nearbyTent } from '../../systems/hazards/tents';
 
 export const NO_COMMAND: Readonly<PlayerCommand> = Object.freeze({ left: false, right: false, jump: false, crouch: false, fire: false, run: false });
 
@@ -31,6 +32,22 @@ export function updatePlayer(ctx: SimContext, p: PlayerState, character: Charact
     p.vx *= 0.9;
     moveBody(p, dt, solids, ctx.level.platforms);
     return;
+  }
+
+  const interactPressed = !!cmd.interact && !p.interactHeld;
+  p.interactHeld = !!cmd.interact;
+  if (p.tentId) {
+    const tent = ctx.state.tents.find((t) => t.id === p.tentId && t.phase === 'landed' && t.health > 0 && t.timer > 0);
+    if (!tent || interactPressed || cmd.left || cmd.right || cmd.jump) {
+      delete p.tentId; p.invulnerable = Math.max(p.invulnerable, 0.5);
+    } else { p.vx = p.vy = 0; p.running = false; p.idleTimer = 0; return; }
+  } else if (interactPressed) {
+    const tent = nearbyTent(ctx.state, p);
+    if (tent) {
+      p.tentId = tent.id; p.x = tent.x; p.y = tent.y; p.vx = p.vy = 0; p.running = false; p.idleTimer = 0;
+      ctx.emit({ type: 'tentEntered', playerId: p.id, x: tent.x, y: tent.y });
+      return;
+    }
   }
 
   const jumpPressed = cmd.jump && !p.jumpHeld;

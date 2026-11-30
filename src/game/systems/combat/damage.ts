@@ -5,7 +5,7 @@ import { BOSS } from '../../config/enemies/boss';
 import type { SimContext } from '../context';
 
 export function damagePlayer(ctx: SimContext, player: PlayerState, baseAmount: number, direction: number): boolean {
-  if (!player.alive || player.invulnerable > 0 || ctx.state.status !== 'playing') return false;
+  if (!player.alive || player.tentId || player.invulnerable > 0 || ctx.state.status !== 'playing') return false;
   // Depois que o chefão cai, o jogador não pode mais perder a partida.
   if (ctx.state.boss.mode === 'dying' || ctx.state.boss.mode === 'defeated') return false;
   const amount = Math.round(baseAmount * ctx.difficulty.damage);

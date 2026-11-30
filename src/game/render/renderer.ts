@@ -1,9 +1,10 @@
-import { PLAYER, VIEW } from '../config/balance';
+import { PLAYER, TENTS, VIEW } from '../config/balance';
 import { getCharacter, type CharacterConfig } from '../config/characters';
 import type { AnimationName } from '../config/characters/types';
 import { BOSS } from '../config/enemies/boss';
 import type { LevelConfig } from '../config/levels';
 import { rightLimit, sectionCleared } from '../systems/spawning/spawner';
+import { nearbyTent } from '../systems/hazards/tents';
 import type { EnemyState, GameState, PlayerState } from '../types';
 import { clamp } from '../utils/math';
 import type { AssetStore } from './assets';
@@ -117,6 +118,10 @@ export class Renderer {
     this.effects.draw(g);
     const local = state.players.find((p) => p.id === localPlayerId)!;
     if (this.bubble) this.drawBubble(this.bubble.text, local.x, local.y - local.h - 18);
+    else if (local.alive) {
+      const tent = nearbyTent(state, local);
+      if (tent) this.drawBubble(local.tentId ? 'E ou movimento: sair' : 'E: entrar · tiros: destruir', tent.x, tent.y - tent.h - 10);
+    }
     g.restore();
     if (this.effects.flash > 0) { g.fillStyle = `rgba(255,40,30,${this.effects.flash})`; g.fillRect(0, 0, VIEW.width, VIEW.height); }
     drawHud(g, state, level, localPlayerId);
@@ -190,6 +195,7 @@ export class Renderer {
   }
 
   private drawPlayer(p: PlayerState, time: number): void {
+    if (p.tentId) return;
     const character = getCharacter(p.characterId);
     const name = animationFor(p);
     const anim = character.animations[name];
@@ -210,7 +216,15 @@ export class Renderer {
       }
       if (tent.phase === 'warning') continue;
       g.globalAlpha = tent.phase === 'landed' ? Math.min(1, tent.timer) : 1;
-      this.sprite(this.sheets.tent, 0, tent.x, tent.y, false);
+      this.sprite(this.sheets.tent, 0, tent.x, tent.y, false, tent.hitFlash > 0);
+      if (tent.phase === 'landed' && state.players.some((p) => p.tentId === tent.id)) {
+        g.fillStyle = '#284f80'; g.beginPath(); g.moveTo(tent.x - 28, tent.y - 9); g.lineTo(tent.x - 5, tent.y - 40); g.lineTo(tent.x + 9, tent.y - 8); g.closePath(); g.fill();
+        text(g, 'ABRIGADO', tent.x, tent.y - 18, '#fff36a', 8, 'center');
+      }
+      if (tent.phase === 'landed' && tent.health < TENTS.health) {
+        g.fillStyle = '#120c18'; g.fillRect(tent.x - 20, tent.y - tent.h - 5, 40, 3);
+        g.fillStyle = '#ffb02e'; g.fillRect(tent.x - 20, tent.y - tent.h - 5, 40 * tent.health / TENTS.health, 3);
+      }
       g.globalAlpha = 1;
     }
   }

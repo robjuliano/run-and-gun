@@ -11,6 +11,7 @@ import { bindInput } from '../systems/input/domBindings';
 import { InputManager } from '../systems/input/inputManager';
 import { fetchRanking, submitScore } from '../systems/ranking';
 import { Simulation } from '../systems/simulation';
+import { nearbyTent } from '../systems/hazards/tents';
 import type { PlayerCommand } from '../types';
 import { Screens } from '../ui/screens';
 import { loadSettings, saveSettings, type Settings } from '../utils/settings';
@@ -175,6 +176,7 @@ export class App {
     const voice = VOICE_FOR_EVENT[event.type];
     if (voice) this.audio.voice(voice);
     if (event.type === 'tentLanded') this.audio.announce('Barraca Armada', 'assets/audio/announcer/tent-landed.mp3');
+    if (event.type === 'tentEntered') this.audio.announce('Assa Fadaaaaaa!', 'assets/audio/announcer/tent-entered.mp3');
     if (event.type === 'bossEncounter') { this.audio.playMusic('boss'); this.renderer.banner = { text: 'CHEFÃO!', time: 1.8 }; }
     if (event.type === 'gateOpened') this.renderer.banner = { text: 'ÁREA LIMPA!', time: 1.4 };
     if (event.type === 'bossPhase2') this.renderer.banner = { text: 'ELE FICOU BRAVO!', time: 1.6 };
@@ -204,6 +206,11 @@ export class App {
     this.last = time;
     this.advance(delta * this.speed);
     if (this.sim) {
+      const local = this.sim.state.players.find((p) => p.id === LOCAL_PLAYER)!;
+      const interact = this.dom.touch.querySelector<HTMLButtonElement>('[data-btn="interact"]')!;
+      interact.classList.toggle('hidden', !local.alive || (!local.tentId && !nearbyTent(this.sim.state, local)));
+      interact.textContent = local.tentId ? 'SAIR' : 'ENTRAR';
+      interact.setAttribute('aria-label', local.tentId ? 'Sair da barraca' : 'Entrar na barraca');
       if (this.scene === 'result') this.renderer.update(this.sim.state, this.sim.level, LOCAL_PLAYER, delta);
       this.renderer.draw(this.sim.state, this.sim.level, LOCAL_PLAYER);
     } else this.renderer.draw(this.demo.state, LEVELS[DEFAULT_LEVEL_ID]!, LOCAL_PLAYER);

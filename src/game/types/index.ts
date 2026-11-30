@@ -4,7 +4,7 @@ export type EnemyKind = 'melee' | 'ranged';
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /** Intenção do jogador em um passo. Teclado, toque, bot ou rede produzem o mesmo formato. */
-export interface PlayerCommand { left: boolean; right: boolean; jump: boolean; crouch: boolean; fire: boolean; run: boolean }
+export interface PlayerCommand { left: boolean; right: boolean; jump: boolean; crouch: boolean; fire: boolean; run: boolean; interact?: boolean }
 
 /** Corpo físico: x é o centro e y é a base (pés). */
 export interface Body { x: number; y: number; w: number; h: number; vx: number; vy: number; onGround: boolean }
@@ -14,6 +14,7 @@ export interface PlayerState extends Body {
   health: number; maxHealth: number; alive: boolean;
   invulnerable: number; hurtTimer: number; fireTimer: number; shootAnim: number; deathTimer: number;
   crouching: boolean; running: boolean; jumpHeld: boolean; dropTimer: number; idleTimer: number;
+  tentId?: string; interactHeld?: boolean;
 }
 
 export interface EnemyState extends Body {
@@ -43,6 +44,7 @@ export interface PickupState { id: string; x: number; y: number; vy: number; hea
 export interface TentState {
   id: string; x: number; y: number; w: number; h: number; vy: number; groundY: number;
   phase: 'warning' | 'falling' | 'landed'; timer: number; hitPlayers: string[];
+  health: number; hitFlash: number;
 }
 
 export type MatchStatus = 'playing' | 'victory' | 'defeat';
