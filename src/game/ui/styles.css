@@ -41,10 +41,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .selection-heading h2 { font-size: clamp(18px, 3.4vmin, 26px); }
 .selection-heading p { margin-top: 3px; font-size: 12px; color: #d1bfcf; }
 .roster-scroll { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--accent) var(--panel); padding: 14px 20px 18px; scroll-padding-block: 14px; }
-.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); grid-auto-rows: minmax(156px, 1fr); gap: 12px; width: 100%; min-height: 100%; }
+.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); grid-auto-rows: minmax(156px, auto); align-content: start; gap: 12px; width: 100%; }
 .roster .char { display: grid; grid-template-columns: clamp(64px, 10vh, 100px) minmax(0, 1fr); align-items: center; text-align: left; gap: 12px; min-width: 0; width: 100%; padding: 10px; }
 .roster .char img, .roster .char canvas { width: 100%; height: auto; aspect-ratio: 5 / 6; }
-.roster .char > div { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; height: 100%; }
+.roster .char > div { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; min-width: 0; }
 .roster .char h2 { font-size: 20px; }
 .roster .char .char-description { display: none; }
 .roster .char .quote { color: var(--accent); font-weight: bold; font-size: 12px; line-height: 1.35; }
@@ -67,7 +67,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
   .roster-scroll { padding: 12px 14px 16px; }
 }
 @media (max-width: 600px) {
-  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(240px, 1fr); gap: 10px; }
+  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(240px, auto); gap: 10px; }
   .roster .char { display: flex; flex-direction: column; text-align: center; gap: 6px; padding: 9px; }
   .roster .char img, .roster .char canvas { width: 60px; height: 72px; }
   .roster .char > div { flex: 1; width: 100%; }
@@ -82,7 +82,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
   .roster .char button { font-size: 10px; }
 }
 @media (max-height: 450px) and (min-width: 601px) {
-  .roster { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); grid-auto-rows: minmax(214px, 1fr); }
+  .roster { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); grid-auto-rows: minmax(214px, auto); }
   .roster .char { display: flex; flex-direction: column; text-align: center; gap: 5px; padding: 8px; }
   .roster .char img, .roster .char canvas { width: 50px; height: 60px; }
   .roster .char > div { flex: 1; width: 100%; gap: 5px; }
@@ -91,6 +91,35 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
   .roster .char .char-stats { justify-content: center; font-size: 10px; }
 }
 /* Ranking */
+.screen[data-screen="campaign"], .screen[data-screen="progress"] { justify-content: flex-start; padding: 0; gap: 0; overflow: hidden; }
+.collection-scroll { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding: 18px 20px 24px; touch-action: pan-y; }
+.progress-note { font-size: 13px; line-height: 1.5; margin: 10px auto 16px; max-width: 900px; color: #d1bfcf; }
+.rank-panel { margin: 0 auto; max-width: 560px; width: min(560px, 100%); }
+.rank-panel h2 { font-size: clamp(19px, 4vmin, 28px); overflow-wrap: anywhere; }
+.rank-panel p { font-size: 12px; line-height: 1.4; }
+.rank-panel progress { display: block; width: 100%; height: 14px; margin: 9px 0; accent-color: #ffb02e; }
+.rank-reward { color: #ffe16a; font-weight: bold; margin-bottom: 5px; }
+.rank-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; max-width: 1000px; margin: auto; }
+.rank-step { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px; border: 2px solid #66405d; background: #171026; }
+.rank-step.current { border-color: #ffb02e; background: #30203d; }
+.rank-step span { font-size: 12px; color: #d1bfcf; }
+.campaign-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.campaign-card { width: 100%; display: flex; flex-direction: column; gap: 9px; text-align: left; border-color: #71616c; }
+.campaign-card h2 { font-size: 20px; flex: 1; }
+.campaign-card p { font-size: 12px; line-height: 1.4; }
+.campaign-card .stage-number { color: #ffcf64; font-size: 11px; }
+.campaign-card button { margin-top: 5px; font-size: 14px; }
+.campaign-card button:disabled { opacity: .5; cursor: default; }
+.campaign-card.perfect { border-color: #ffe16a; }
+.campaign-card.theme-forest { background: #142c28; }
+.campaign-card.theme-desert { background: #3b2724; }
+.campaign-card.theme-docks { background: #172b3b; }
+.campaign-card.theme-volcano { background: #3b1b2b; }
+.screen[data-screen="menu"] .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(660px, 92vw); }
+.screen[data-screen="menu"] .menu button { font-size: clamp(12px, 2.7vmin, 18px); }
+.screen[data-screen="menu"] .menu button:last-child { grid-column: 1 / -1; }
+@media (max-height: 450px) { .screen[data-screen="menu"] h1 { font-size: 32px; } .screen[data-screen="menu"] .menu button { padding: 7px 10px; } }
+@media (max-width: 480px) { .campaign-grid, .rank-list { grid-template-columns: 1fr; } .collection-scroll { padding: 14px; } }
 .name-form { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 92vw); }
 .name-form div { display: flex; gap: 8px; width: 100%; }
 .name-form input { flex: 1; min-width: 0; font: bold clamp(15px, 3.2vmin, 21px) "Courier New", monospace; color: var(--ink); background: #0d0818; border: 3px solid var(--accent); padding: 6px 10px; user-select: text; -webkit-user-select: text; touch-action: auto; }

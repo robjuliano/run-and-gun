@@ -11,7 +11,7 @@ import type { AssetStore } from './assets';
 import { Background } from './background';
 import { Effects } from './effects';
 import { drawHud, text } from './hud';
-import { bossSheet, crateSheet, makeCanvas, medkitSheet, meleeSheet, playerSheet, rangedSheet, tentSheet, type Sheet } from './sprites';
+import { bossSheet, crateSheet, eggplantSheet, makeCanvas, medkitSheet, meleeSheet, playerSheet, rangedSheet, tentSheet, type Sheet } from './sprites';
 
 export function animationFor(p: PlayerState): AnimationName {
   if (!p.alive) return 'death';
@@ -28,7 +28,7 @@ export class Renderer {
   readonly effects = new Effects();
   private g: CanvasRenderingContext2D;
   private background: Background;
-  private sheets: { melee: Sheet; ranged: Sheet; boss: Sheet; crate: Sheet; medkit: Sheet; tent: Sheet };
+  private sheets: { melee: Sheet; ranged: Sheet; boss: Sheet; crate: Sheet; medkit: Sheet; tent: Sheet; eggplant: Sheet };
   private players = new Map<string, Sheet>();
   private tinted = new Map<CanvasImageSource, HTMLCanvasElement>();
   private ground?: CanvasImageSource;
@@ -49,6 +49,7 @@ export class Renderer {
       boss: custom('assets/bosses/boss.png', bossSheet), crate: custom('assets/tilesets/crate.png', crateSheet),
       medkit: custom('assets/effects/medkit.png', medkitSheet),
       tent: tentSheet(),
+      eggplant: eggplantSheet(),
     };
     this.ground = assets.image('assets/tilesets/ground.png');
   }
@@ -113,6 +114,7 @@ export class Renderer {
     for (const e of state.enemies) this.drawEnemy(e, state.time);
     this.drawBoss(state);
     this.drawTents(state);
+    this.drawEggplants(state);
     for (const p of state.players) this.drawPlayer(p, state.time);
     this.drawProjectiles(state, level);
     this.effects.draw(g);
@@ -136,18 +138,19 @@ export class Renderer {
     const section = level.sections.findIndex((_, i) => !state.openGates.includes(i));
     if (section >= 0 && player.x > limit - 60 && !sectionCleared(state, level, section)) text(this.g, 'LIMPE A ÁREA!', VIEW.width / 2, 55, '#ff7a6a', 14, 'center');
     else if (blink && !state.enemies.some((e) => e.alive)) text(this.g, 'AVANCE ▶', VIEW.width - 10, 55, '#fff3a0', 12, 'right');
-    if (state.time < 6) text(this.g, level.sections[0]!.name.toUpperCase(), VIEW.width / 2, 100, '#fff4d6', 14, 'center');
+    if (state.time < 6) text(this.g, level.name.toUpperCase(), VIEW.width / 2, 100, '#fff4d6', 12, 'center');
   }
 
   private drawTerrain(level: LevelConfig): void {
     const g = this.g;
     const left = this.cameraX - 20, right = this.cameraX + VIEW.width + 20;
+    const palette = { city: ['#3b3744', '#8d8796'], forest: ['#354d32', '#85ad52'], desert: ['#9f6e42', '#edc67c'], docks: ['#344957', '#8bafb8'], volcano: ['#3d2834', '#dc7145'] }[level.theme ?? 'city'];
     for (const s of level.solids) {
       if (s.x > right || s.x + s.w < left) continue;
       if (this.ground) { g.fillStyle = g.createPattern(this.ground, 'repeat')!; g.fillRect(s.x, s.y, s.w, s.h); continue; }
       const isFloor = s.y >= level.groundY;
-      g.fillStyle = isFloor ? '#3b3744' : '#8b5a44'; g.fillRect(s.x, s.y, s.w, s.h);
-      g.fillStyle = isFloor ? '#8d8796' : '#c98d6a'; g.fillRect(s.x, s.y, s.w, 3);
+      g.fillStyle = isFloor ? palette[0]! : '#8b5a44'; g.fillRect(s.x, s.y, s.w, s.h);
+      g.fillStyle = isFloor ? palette[1]! : '#c98d6a'; g.fillRect(s.x, s.y, s.w, 3);
       g.fillStyle = isFloor ? '#2a2732' : '#5c3a30';
       for (let y = s.y + 9; y < s.y + s.h; y += 9) g.fillRect(s.x, y, s.w, 1);
       for (let x = Math.max(s.x, Math.floor(left / 24) * 24); x < Math.min(s.x + s.w, right); x += 24) g.fillRect(x, s.y + 3, 1, s.h - 3);
@@ -225,6 +228,20 @@ export class Renderer {
         g.fillStyle = '#120c18'; g.fillRect(tent.x - 20, tent.y - tent.h - 5, 40, 3);
         g.fillStyle = '#ffb02e'; g.fillRect(tent.x - 20, tent.y - tent.h - 5, 40 * tent.health / TENTS.health, 3);
       }
+      g.globalAlpha = 1;
+    }
+  }
+
+  private drawEggplants(state: GameState): void {
+    const g = this.g;
+    for (const eggplant of state.eggplants) {
+      if (eggplant.phase !== 'landed') {
+        g.fillStyle = 'rgba(191,78,231,.5)'; g.fillRect(eggplant.x - eggplant.w / 2, eggplant.groundY - 4, eggplant.w, 4);
+        if (Math.floor(state.time * 7) % 2 === 0) text(g, '▼ BERINJELA! ▼', eggplant.x, 48, '#e0a4ff', 10, 'center');
+      }
+      if (eggplant.phase === 'warning') continue;
+      g.globalAlpha = eggplant.phase === 'landed' ? Math.min(1, eggplant.timer) : 1;
+      this.sprite(this.sheets.eggplant, 0, eggplant.x, eggplant.y, false, eggplant.hitFlash > 0);
       g.globalAlpha = 1;
     }
   }

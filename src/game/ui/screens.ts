@@ -4,10 +4,14 @@ import { formatTime } from '../render/hud';
 import { cleanName, type RankingResult } from '../systems/ranking';
 import type { GameState } from '../types';
 import type { Settings } from '../utils/settings';
+import { LEVEL_ORDER, LEVELS } from '../config/levels';
+import { freshProgress, isUnlocked, rankIndex, RANKS, type Progress, type ProgressReward } from '../systems/progression';
+import { maximumScore } from '../systems/scoring';
 
 export interface MenuActions {
   play(): void; menu(): void; restart(): void; resume(): void;
-  open(screen: 'select' | 'settings' | 'controls' | 'ranking'): void;
+  open(screen: 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress'): void;
+  chooseLevel(id: string): void; nextLevel(): void;
   /** Nome digitado no formulário do ranking (já limpo e não vazio). */
   saveName(name: string): void;
   selectCharacter(id: string): void; changeSettings(patch: Partial<Settings>): void; uiSound(): void;
@@ -55,18 +59,59 @@ export class Screens {
     // Nas telas de fim, os botões esperam um instante para não serem acionados sem querer.
     const buttons = [...this.root.querySelectorAll('button')];
     if (focusDelay) for (const b of buttons) b.disabled = true;
-    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: true }); }, focusDelay);
+    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = b.hasAttribute('data-locked'); (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: true }); }, focusDelay);
   }
 
-  main(playerName = ''): void {
+  main(playerName = '', progress: Progress = freshProgress()): void {
     this.show('menu', true, 0, el('h1', {}, 'FIRE BEARD'), el('p', {}, 'Run and gun entre amigos'),
       ...(playerName ? [el('p', { class: 'player' }, `Jogador: ${playerName}`)] : []),
       el('div', { class: 'menu' },
-        this.button('Jogar', 'play', () => this.actions.play()),
+        this.button(`Jogar · Fase ${LEVEL_ORDER.findIndex((l) => l.id === progress.selectedLevel) + 1}`, 'play', () => this.actions.play()),
+        this.button('Campanha · 20 fases', 'campaign', () => this.actions.open('campaign')),
         this.button('Selecionar personagem', 'select', () => this.actions.open('select')),
+        this.button(`Nível: ${RANKS[rankIndex(progress)]!.name}`, 'progress', () => this.actions.open('progress')),
         this.button('Ranking', 'ranking', () => this.actions.open('ranking')),
         this.button('Configurações', 'settings', () => this.actions.open('settings')),
         this.button('Controles', 'controls', () => this.actions.open('controls'))));
+  }
+
+  private rankPanel(progress: Progress, reward?: ProgressReward | null): HTMLElement {
+    const index = rankIndex(progress), rank = RANKS[index]!, next = RANKS[index + 1];
+    const ratio = !next ? 1 : next.xp === null ? progress.perfect.length / LEVEL_ORDER.length : (progress.xp - rank.xp!) / (next.xp - rank.xp!);
+    const label = !next ? 'Título máximo conquistado!' : next.xp === null ? `${progress.perfect.length}/20 fases com pontuação máxima para BEARD OF MAYHEM` : `${progress.xp} XP · faltam ${next.xp - progress.xp} XP para ${next.name}`;
+    const bar = el('progress', { max: '100', value: String(Math.max(0, Math.min(100, ratio * 100))), 'aria-label': label });
+    return el('div', { class: 'card rank-panel', 'data-player-rank': '' },
+      ...(reward ? [el('p', { class: 'rank-reward' }, `${reward.promoted ? 'RANK UP! · ' : ''}+${reward.xp} XP${reward.perfect ? ' · PONTUAÇÃO MÁXIMA!' : ''}`)] : []),
+      el('h2', {}, rank.name), bar, el('p', {}, label));
+  }
+
+  progress(progress: Progress): void {
+    const index = rankIndex(progress);
+    this.show('progress', true, 0,
+      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()), el('h2', {}, 'Sua jornada')),
+      el('div', { class: 'collection-scroll' }, this.rankPanel(progress),
+        el('p', { class: 'progress-note' }, '10 pontos = 1 XP · vitória = +200 XP. Progresso salvo neste navegador.'),
+        el('p', { class: 'progress-note' }, `Pontuação máxima em ${progress.perfect.length}/20 fases. BEARD OF MAYHEM exige as 20, independentemente do XP.`),
+        el('div', { class: 'rank-list' }, ...RANKS.map((r, i) => el('div', { class: `rank-step${i === index ? ' current' : ''}` },
+          el('strong', {}, `${i < index ? '✔ ' : i === index ? '► ' : ''}${i + 1}. ${r.name}`),
+          el('span', {}, r.xp === null ? 'Máxima nas 20 fases' : `${r.xp} XP`))))));
+  }
+
+  campaign(progress: Progress): void {
+    this.show('campaign', true, 0,
+      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()),
+        el('div', { class: 'selection-heading' }, el('h2', {}, 'Campanha · 20 fases'), el('p', {}, `${progress.completed.length}/20 vitórias · ${progress.perfect.length}/20 pontuações máximas`))),
+      el('div', { class: 'collection-scroll' }, el('p', { class: 'progress-note' }, 'Vença para liberar a próxima. Para a máxima: todos os inimigos e caixas, chefe derrotado dentro do tempo-alvo.'),
+        el('div', { class: 'campaign-grid' }, ...LEVEL_ORDER.map((level, i) => {
+          const unlocked = isUnlocked(progress, level.id), perfect = progress.perfect.includes(level.id);
+          const play = this.button(unlocked ? 'Jogar fase' : `Vença a fase ${i}`, `level-${i + 1}`, () => this.actions.chooseLevel(level.id));
+          if (!unlocked) { play.disabled = true; play.dataset.locked = ''; }
+          return el('article', { class: `card campaign-card theme-${level.theme ?? 'city'}${perfect ? ' perfect' : ''}`, 'data-level': level.id },
+            el('p', { class: 'stage-number' }, `FASE ${i + 1} · ${perfect ? '★ MÁXIMA' : progress.completed.includes(level.id) ? '✔ CONCLUÍDA' : unlocked ? 'LIBERADA' : 'BLOQUEADA'}`),
+            el('h2', {}, level.name), el('p', {}, `${level.spawns.length} inimigos · até ${level.tents?.maxDrops ?? 3} barracas`),
+            el('p', {}, `Melhor: ${progress.best[level.id] ?? 0} / ${maximumScore(level)}`),
+            el('p', {}, `Tempo-alvo: ${formatTime(level.parTime ?? 180)}`), play);
+        }))));
   }
 
   select(selected: string, portrait: (id: string) => HTMLElement): void {
@@ -170,15 +215,18 @@ export class Screens {
   }
 
   /** Fim de partida. Sem nome salvo, mostra o formulário para entrar no ranking. */
-  result(state: GameState, playerName: string): void {
+  result(state: GameState, playerName: string, progress: Progress = freshProgress(), reward?: ProgressReward | null): void {
     const won = state.status === 'victory';
     const row = (a: string, b: string) => el('tr', {}, el('td', {}, a), el('td', {}, b));
-    const rows = [row('Pontuação', String(state.score))];
+    const level = LEVELS[state.levelId]!;
+    const next = LEVEL_ORDER[LEVEL_ORDER.indexOf(level) + 1];
+    const rows = [row('Pontuação / máxima', `${state.score} / ${maximumScore(level, state.difficulty)}`)];
     if (won) rows.push(row('Inimigos derrotados', String(state.kills)), row('Tempo', formatTime(state.time)));
     this.show(won ? 'victory' : 'defeat', false, 700, el('h2', {}, won ? 'VITÓRIA!' : 'VOCÊ CAIU'), el('div', { class: 'card' }, el('table', {}, ...rows)),
+      this.rankPanel(progress, reward),
+      el('div', { class: 'menu' }, ...(won && next ? [this.button('Próxima fase →', 'next-level', () => this.actions.nextLevel())] : []), this.restartButton(won), this.button('Voltar ao menu', 'menu', () => this.actions.menu())),
       ...(playerName ? [] : [this.nameForm('', 'Entrar no ranking')]),
-      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, playerName ? 'Enviando para o ranking...' : 'Diga seu nome para salvar esta partida no ranking.')),
-      el('div', { class: 'menu' }, this.restartButton(won), this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, playerName ? 'Enviando para o ranking...' : 'Diga seu nome para salvar esta partida no ranking.')));
   }
 
   /** Mostra o nome como salvo (some o formulário). */

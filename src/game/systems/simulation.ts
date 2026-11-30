@@ -1,6 +1,6 @@
 import type { DifficultyId, GameState, PlayerCommand } from '../types';
 import type { GameEvent } from '../events/gameEvents';
-import { COMBAT, PHYSICS, SCORING, TENTS } from '../config/balance';
+import { COMBAT, EGGPLANTS, PHYSICS, TENTS } from '../config/balance';
 import { getCharacter, DEFAULT_CHARACTER_ID } from '../config/characters';
 import { DIFFICULTIES } from '../config/difficulty';
 import { DEFAULT_LEVEL_ID, LEVELS, type LevelConfig } from '../config/levels';
@@ -13,6 +13,8 @@ import { rightLimit, updateSpawning } from './spawning/spawner';
 import { bodyRect, countdown, overlaps } from '../utils/math';
 import type { SimContext } from './context';
 import { updateTents } from './hazards/tents';
+import { timeBonus } from './scoring';
+import { updateEggplants } from './hazards/eggplants';
 
 export interface MatchOptions { levelId?: string; difficulty?: DifficultyId; players?: { id: string; characterId: string }[]; seed?: number }
 
@@ -34,7 +36,8 @@ export class Simulation {
       crates: this.level.crates.map((c, i) => ({ id: `crate-${i + 1}`, x: c.x, y: c.y - 22, w: 22, h: 22, health: COMBAT.crateHealth, alive: true, drops: c.drops, hitFlash: 0 })),
       pickups: this.level.pickups.map((p, i) => ({ id: `map-pickup-${i + 1}`, x: p.x, y: p.y, vy: 0, heal: Math.round(COMBAT.pickupHeal * DIFFICULTIES[difficulty].healing), active: true })),
       spawned: [], openGates: [], arenaLocked: false,
-      tents: [], tentDrops: 0, nextTentAt: TENTS.firstDrop,
+      tents: [], tentDrops: 0, nextTentAt: this.level.tents?.firstDrop ?? TENTS.firstDrop,
+      eggplants: [], eggplantDrops: 0, nextEggplantAt: EGGPLANTS.firstDrop,
     };
   }
 
@@ -55,10 +58,11 @@ export class Simulation {
     updateProjectiles(ctx, dt);
     this.updateItems(ctx, dt);
     updateTents(ctx, dt);
+    updateEggplants(ctx, dt);
 
     if (state.boss.mode === 'defeated') {
       state.status = 'victory';
-      state.score += Math.max(0, Math.round(SCORING.timeBonusLimit - state.time)) * SCORING.timeBonusPerSecond;
+      state.score += timeBonus(this.level, state.time);
       ctx.emit({ type: 'victory' });
     } else if (state.players.every((p) => !p.alive && p.deathTimer <= 0)) {
       state.status = 'defeat';

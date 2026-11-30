@@ -26,16 +26,17 @@ function releaseOccupants(state: GameState, tentId: string): void {
 /** Poucas quedas por partida, com aviso antes de soltar e dano só durante a queda. */
 export function updateTents(ctx: SimContext, dt: number): void {
   const { state, level } = ctx;
+  const rules = { ...TENTS, ...level.tents };
   if (state.status !== 'playing') return;
   const target = state.players.find((p) => p.alive);
-  if (target && state.boss.mode === 'dormant' && state.tentDrops < TENTS.maxDrops && state.time >= state.nextTentAt) {
+  if (target && state.boss.mode === 'dormant' && state.tentDrops < rules.maxDrops && state.time >= state.nextTentAt) {
     const x = clamp(target.x + (nextRandom(state) - 0.5) * 80, TENTS.width / 2, level.width - TENTS.width / 2);
     const surfaces = [...level.solids, ...level.platforms].filter((s) => x + TENTS.width / 2 > s.x && x - TENTS.width / 2 < s.x + s.w);
     const groundY = Math.min(level.groundY, ...surfaces.map((s) => s.y));
     state.tents.push({ id: `tent-${state.nextId++}`, x, y: -10, w: TENTS.width, h: TENTS.height, vy: 0, groundY,
       phase: 'warning', timer: TENTS.warningTime, hitPlayers: [], health: TENTS.health, hitFlash: 0 });
     state.tentDrops++;
-    state.nextTentAt = state.time + TENTS.minInterval + nextRandom(state) * TENTS.intervalVariation;
+    state.nextTentAt = state.time + rules.minInterval + nextRandom(state) * rules.intervalVariation;
   }
 
   for (const tent of state.tents) {

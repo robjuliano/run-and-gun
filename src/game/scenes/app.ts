@@ -1,6 +1,6 @@
 import { FIXED_STEP } from '../config/balance';
 import { getCharacter } from '../config/characters';
-import { LEVELS, DEFAULT_LEVEL_ID } from '../config/levels';
+import { LEVELS, LEVEL_ORDER, DEFAULT_LEVEL_ID } from '../config/levels';
 import type { GameEvent } from '../events/gameEvents';
 import type { AssetStore } from '../render/assets';
 import { Renderer } from '../render/renderer';
@@ -15,8 +15,9 @@ import { nearbyTent } from '../systems/hazards/tents';
 import type { PlayerCommand } from '../types';
 import { Screens } from '../ui/screens';
 import { loadSettings, saveSettings, type Settings } from '../utils/settings';
+import { Progression } from '../systems/progression';
 
-export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'ranking' | 'playing' | 'paused' | 'result';
+export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress' | 'playing' | 'paused' | 'result';
 const LOCAL_PLAYER = 'player-1';
 
 /** Gerencia as cenas e o laço principal. Existe um único requestAnimationFrame por aplicação. */
@@ -24,6 +25,7 @@ export class App {
   scene: Scene = 'menu';
   sim: Simulation | null = null;
   readonly settings: Settings = loadSettings();
+  readonly progression = new Progression();
   readonly input = new InputManager();
   readonly audio: AudioManager;
   readonly renderer: Renderer;
@@ -46,7 +48,9 @@ export class App {
     this.audio.setCharacter(getCharacter(this.settings.characterId));
     this.touchMode = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
     this.screens = new Screens(dom.ui, {
-      play: () => this.start(), restart: () => this.start(), menu: () => this.toMenu(), resume: () => this.resume(),
+      play: () => this.start(), restart: () => this.start(this.sim?.level.id), menu: () => this.toMenu(), resume: () => this.resume(),
+      chooseLevel: (id) => { if (this.progression.select(id)) this.start(id); },
+      nextLevel: () => { const next = LEVEL_ORDER[LEVEL_ORDER.findIndex((l) => l.id === this.sim?.level.id) + 1]; if (this.sim?.state.status === 'victory' && next && this.progression.select(next.id)) this.start(next.id); },
       open: (name) => this.open(name),
       selectCharacter: (id) => { this.changeSettings({ characterId: id }); this.audio.setCharacter(getCharacter(id)); this.audio.voice('select'); this.open('select'); },
       changeSettings: (patch) => this.changeSettings(patch),
@@ -65,7 +69,7 @@ export class App {
       if (e.code !== 'Escape' || e.repeat) return;
       if (this.scene === 'playing') this.pause();
       else if (this.scene === 'paused') this.resume();
-      else if (['select', 'settings', 'controls', 'ranking'].includes(this.scene)) this.toMenu();
+      else if (['select', 'settings', 'controls', 'ranking', 'campaign', 'progress'].includes(this.scene)) this.toMenu();
     });
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !this.touchMode) { this.touchMode = true; this.syncControls(); } });
     document.addEventListener('visibilitychange', () => {
@@ -104,14 +108,16 @@ export class App {
     this.setScene('menu');
     this.audio.stopVoices();
     this.audio.playMusic(null);
-    this.screens.main(this.settings.playerName);
+    this.screens.main(this.settings.playerName, this.progression.data);
   }
 
-  open(name: 'select' | 'settings' | 'controls' | 'ranking'): void {
+  open(name: 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress'): void {
     this.setScene(name);
     if (name === 'select') this.screens.select(this.settings.characterId, (id) => this.portrait(id));
     else if (name === 'settings') this.screens.settings(this.settings);
     else if (name === 'ranking') { this.screens.ranking(this.settings.playerName); this.loadRanking(); }
+    else if (name === 'campaign') this.screens.campaign(this.progression.data);
+    else if (name === 'progress') this.screens.progress(this.progression.data);
     else this.screens.controls();
   }
 
@@ -143,9 +149,10 @@ export class App {
     return this.assets.image(character.avatar) ?? portraitCanvas(character.look);
   }
 
-  start(): void {
+  start(levelId = this.progression.data.selectedLevel): void {
+    if (!this.progression.select(levelId)) return;
     const character = getCharacter(this.settings.characterId);
-    this.sim = new Simulation({ levelId: DEFAULT_LEVEL_ID, players: [{ id: LOCAL_PLAYER, characterId: character.id }], seed: (Date.now() % 100000) + 1 });
+    this.sim = new Simulation({ levelId, players: [{ id: LOCAL_PLAYER, characterId: character.id }], seed: (Date.now() % 100000) + 1 });
     this.audio.setCharacter(character);
     this.renderer.reset();
     this.accumulator = 0; this.endDelay = 0;
@@ -196,7 +203,7 @@ export class App {
       this.renderer.update(sim.state, sim.level, LOCAL_PLAYER, FIXED_STEP);
       if (sim.state.status !== 'playing') {
         this.endDelay += FIXED_STEP;
-        if (this.endDelay === FIXED_STEP) { this.setScene('result'); this.screens.result(sim.state, this.settings.playerName); this.submitResult(); break; }
+        if (this.endDelay === FIXED_STEP) { const reward = this.progression.record(sim.state); this.setScene('result'); this.screens.result(sim.state, this.settings.playerName, this.progression.data, reward); this.submitResult(); break; }
       }
     }
   }

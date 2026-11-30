@@ -2,6 +2,7 @@ import { VIEW } from '../config/balance';
 import { BOSS } from '../config/enemies/boss';
 import type { LevelConfig } from '../config/levels';
 import { activeSpawns } from '../systems/spawning/spawner';
+import { LEVEL_ORDER } from '../config/levels';
 import type { GameState } from '../types';
 
 export const formatTime = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -27,6 +28,7 @@ export function drawHud(g: CanvasRenderingContext2D, state: GameState, level: Le
   text(g, `PONTOS ${String(state.score).padStart(6, '0')}`, VIEW.width - 8, 15, '#ffb02e', 10, 'right');
   text(g, `ABATES ${state.kills}/${activeSpawns(level, state.difficulty).length}`, VIEW.width - 8, 27, '#fff4d6', 9, 'right');
   text(g, `TEMPO ${formatTime(state.time)}`, 8, 29, '#fff4d6', 9);
+  text(g, `FASE ${LEVEL_ORDER.indexOf(level) + 1}/20`, VIEW.width / 2, 38, '#fff4d6', 8, 'center');
   const boss = state.boss;
   if (boss.mode !== 'dormant' && boss.mode !== 'defeated') {
     text(g, BOSS.name + (boss.phase === 2 ? ' — FURIOSO!' : ''), VIEW.width / 2, 250, '#ffb02e', 10, 'center');

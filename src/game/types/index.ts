@@ -47,6 +47,11 @@ export interface TentState {
   health: number; hitFlash: number;
 }
 
+export interface EggplantState {
+  id: string; x: number; y: number; w: number; h: number; vy: number; groundY: number;
+  health: number; hitFlash: number; phase: 'warning' | 'falling' | 'landed'; timer: number;
+}
+
 export type MatchStatus = 'playing' | 'victory' | 'defeat';
 
 /** Estado completo e serializável (JSON) de uma partida. Não guarda nada de renderização. */
@@ -56,5 +61,6 @@ export interface GameState {
   players: PlayerState[]; enemies: EnemyState[]; boss: BossState;
   projectiles: Projectile[]; crates: CrateState[]; pickups: PickupState[];
   tents: TentState[]; tentDrops: number; nextTentAt: number;
+  eggplants: EggplantState[]; eggplantDrops: number; nextEggplantAt: number;
   spawned: string[]; openGates: number[]; arenaLocked: boolean;
 }

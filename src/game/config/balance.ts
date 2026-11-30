@@ -22,3 +22,5 @@ export const TENTS = {
   maxDrops: 3, firstDrop: 18, minInterval: 32, intervalVariation: 16,
   width: 76, height: 50, warningTime: 1, gravity: 520, damage: 20, landedDuration: 18, health: 30, interactRange: 12,
 } as const;
+
+export const EGGPLANTS = { width: 42, height: 68, health: 40, damage: 30, gravity: 420, maxFall: 120, warningTime: 1.2, landedDuration: 7, firstDrop: 28, interval: 45 } as const;

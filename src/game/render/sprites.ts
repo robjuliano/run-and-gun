@@ -181,3 +181,22 @@ export function tentSheet(): Sheet {
     px(0, 46, 4, 2, '#d7d9c9'); px(53, 48, 4, 2, '#d7d9c9'); px(72, 44, 4, 2, '#d7d9c9');
   });
 }
+
+/** Berinjela gigante, pixel art na mesma escala do cenário. */
+export function eggplantSheet(): Sheet {
+  return strip(1, 42, 68, (px) => {
+    for (let y = 13; y < 65; y += 2) {
+      const t = (y - 13) / 52, half = Math.round(6 + Math.sin(t * Math.PI) * 12);
+      const center = Math.round(19 + t * 3);
+      px(center - half - 2, y, half * 2 + 4, 2, OUT);
+      px(center - half, y, half * 2, 2, '#652c91');
+      px(center - half + 2, y, Math.max(2, half / 2), 2, '#a45cc8');
+      px(center + half - 4, y, 4, 2, '#3e1b63');
+    }
+    px(15, 63, 13, 3, OUT); px(17, 62, 9, 2, '#652c91');
+    px(16, 3, 7, 13, OUT); px(18, 4, 4, 10, '#557934');
+    px(9, 12, 24, 5, OUT); px(11, 12, 20, 5, '#76a642');
+    px(8, 17, 9, 6, '#557934'); px(25, 17, 9, 6, '#557934'); px(18, 16, 7, 9, '#8cb94b');
+    px(11, 36, 3, 14, '#ce91e2');
+  });
+}

@@ -5,6 +5,7 @@ import { bodyRect, overlaps } from '../../utils/math';
 import type { SimContext } from '../context';
 import { damageBoss, damageCrate, damageEnemy, damagePlayer } from './damage';
 import { damageTent } from '../hazards/tents';
+import { damageEggplant } from '../hazards/eggplants';
 
 const blank = (): Projectile => ({ active: false, id: 0, owner: 'player', ownerId: '', kind: 'bullet', x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, gravity: 0, damage: 0, life: 0, targetX: 0 });
 export const createPool = (): Projectile[] => Array.from({ length: COMBAT.poolSize }, blank);
@@ -41,6 +42,9 @@ export function updateProjectiles(ctx: SimContext, dt: number): void {
       stop(ctx, p); continue;
     }
     if (solids.some((s) => overlaps(rect, s))) { stop(ctx, p); continue; }
+
+    const eggplant = state.eggplants.find((e) => e.health > 0 && e.phase !== 'warning' && overlaps(rect, { x: e.x - e.w / 2, y: e.y - e.h, w: e.w, h: e.h }));
+    if (eggplant) { if (p.owner === 'player') damageEggplant(ctx, eggplant, p.damage); stop(ctx, p); continue; }
 
     const tent = state.tents.find((t) => t.phase === 'landed' && t.health > 0 && overlaps(rect, { x: t.x - t.w / 2, y: t.y - t.h, w: t.w, h: t.h }));
     if (tent) {

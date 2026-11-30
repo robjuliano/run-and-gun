@@ -42,6 +42,7 @@ export class Background {
   }
 
   draw(g: CanvasRenderingContext2D, cameraX: number, level: LevelConfig): void {
+    if (level.theme && level.theme !== 'city') { this.drawLandscape(g, cameraX, level.theme); return; }
     const progress = Math.min(1, cameraX / (level.arena.left || 1)) * (THEMES.length - 1);
     const i = Math.min(THEMES.length - 2, Math.floor(progress));
     const blend = progress - i;
@@ -59,5 +60,36 @@ export class Background {
       g.globalAlpha = alpha; g.fillStyle = theme.tint; g.fillRect(0, 0, VIEW.width, VIEW.height);
     }
     g.globalAlpha = 1;
+  }
+
+  private drawLandscape(g: CanvasRenderingContext2D, cameraX: number, theme: NonNullable<LevelConfig['theme']>): void {
+    const palettes = { forest: ['#11382f', '#72a58a', '#163d35', '#285c45'], desert: ['#ba6b43', '#f7da91', '#9b5941', '#cc945e'],
+      docks: ['#112d4a', '#7792a1', '#25364b', '#325f78'], volcano: ['#210f28', '#bc4a36', '#3b2232', '#5b2930'], city: ['#140f30', '#7a2a4e', '#241d33', '#3d3557'] };
+    const p = palettes[theme];
+    const sky = g.createLinearGradient(0, 0, 0, VIEW.height); sky.addColorStop(0, p[0]!); sky.addColorStop(1, p[1]!);
+    g.fillStyle = sky; g.fillRect(0, 0, VIEW.width, VIEW.height);
+    g.fillStyle = theme === 'desert' ? '#fff2b0' : '#b9c9c2'; g.fillRect(365 - Math.round(cameraX * .02) % 150, 35, 22, 22);
+    for (const [layer, factor] of [[0, .18], [1, .5]] as const) {
+      const spacing = theme === 'docks' ? 130 : 100;
+      const offset = -((cameraX * factor) % spacing);
+      for (let x = offset - spacing; x < VIEW.width; x += spacing) {
+        const y = 80 + layer * 40;
+        g.fillStyle = p[layer + 2]!;
+        if (theme === 'forest') {
+          g.fillRect(x + 38, y + 15, 14, 190);
+          for (let crown = 0; crown < 3; crown++) { g.beginPath(); g.moveTo(x + 45, y - 25 + crown * 25); g.lineTo(x + 5, y + 45 + crown * 25); g.lineTo(x + 85, y + 45 + crown * 25); g.closePath(); g.fill(); }
+        } else if (theme === 'desert' || theme === 'volcano') {
+          g.beginPath(); g.moveTo(x - 30, 230); g.lineTo(x + 40, y + 10); g.lineTo(x + 145, 230); g.closePath(); g.fill();
+          if (theme === 'volcano') { g.fillStyle = '#f07836'; g.fillRect(x + 37, y + 18, 6, 52); g.fillRect(x + 43, y + 60, 8, 65); }
+          else if (layer) { g.fillStyle = '#405a38'; g.fillRect(x + 40, 168, 6, 62); g.fillRect(x + 25, 184, 21, 6); g.fillRect(x + 25, 176, 5, 14); }
+        } else {
+          if (!layer) { g.fillRect(x + 20, 52, 5, 178); g.fillRect(x + 10, 52, 105, 5); g.fillRect(x + 95, 57, 2, 60); }
+          g.fillStyle = layer ? '#406779' : '#304959'; g.fillRect(x, 180 + layer * 12, 120, 50);
+          g.fillStyle = '#628696'; for (let rib = 8; rib < 115; rib += 12) g.fillRect(x + rib, 184 + layer * 12, 2, 42);
+        }
+      }
+    }
+    if (theme === 'docks') { g.fillStyle = '#244b69'; g.fillRect(0, 224, VIEW.width, 6); }
+    if (theme === 'volcano') { g.fillStyle = '#ffac3f'; for (let x = 0; x < VIEW.width; x += 38) g.fillRect(x, 226, 23, 4); }
   }
 }

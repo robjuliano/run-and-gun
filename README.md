@@ -39,15 +39,47 @@ Observação: não há `package-lock.json`; o primeiro `npm install` o cria (fa�
 | Pausar | ESC | II |
 
 ## Barracas
-Durante a fase podem cair até três barracas azuis e amarelas. Um aviso marca a queda: saia da área para evitar
+Na primeira fase podem cair até três barracas azuis e amarelas; nas demais, a quantidade e os intervalos variam.
+Um aviso marca a queda: saia da área para evitar
 20 de dano (na dificuldade normal). Ao pousar, a barraca anuncia **“Barraca Armada”** e fica no cenário por 18
-segundos, sem causar mais dano ou bloquear a passagem. As quedas têm pelo menos 32 segundos de intervalo
+segundos, sem causar mais dano ou bloquear a passagem. Na primeira fase, as quedas têm pelo menos 32 segundos de intervalo
 e não começam durante o chefão.
 
 Chegue perto e pressione **E** (ou **ENTRAR** no celular) para se abrigar e ouvir **“Assa Fadaaaaaa!”**.
 Dentro dela, o personagem fica protegido e não atira. Pressione E, mova-se ou pule para sair.
 Também é possível destruir a barraca com tiros: ela tem 30 de resistência. Se for destruída ou desaparecer,
 quem estiver dentro sai automaticamente, com meio segundo de proteção.
+
+## Campanha e níveis do jogador
+São 20 fases, com cenários de cidade, floresta, deserto, porto e vulcão, de 15 a 54 inimigos e limites de
+3 a 10 barracas por fase. O menu **Campanha** mostra cada mapa, inimigos, barracas, tempo-alvo e melhor pontuação.
+Vencer libera a próxima fase; é possível repetir qualquer fase liberada e avançar pelo botão **Próxima fase**.
+
+A pontuação máxima soma todos os inimigos, todas as caixas, o chefe e o bônus integral de tempo. Esse bônus é
+mantido ao terminar dentro do tempo-alvo indicado e diminui depois dele. A máxima fica marcada por uma estrela.
+
+Cada 10 pontos rendem 1 XP; a vitória soma mais 200 XP. Os níveis são:
+
+| Nível | Requisito |
+|---|---|
+| Iniciante | 0 XP |
+| Hopefull | 500 XP |
+| Villan | 1.500 XP |
+| Loyal | 3.500 XP |
+| Schout | 7.000 XP |
+| Master | 12.000 XP |
+| Power beard | 20.000 XP |
+| BEARD OF MAYHEM | Pontuação máxima em **todas as 20 fases** |
+
+**BEARD OF MAYHEM nunca é liberado só por XP, vitórias ou repetição da mesma fase.** O menu de nível mostra
+a evolução. XP, fases liberadas e máximas são salvos neste navegador (`fire-beard.progress.v1`), sem exigir
+nome ou conexão ao ranking. O progresso começa nesta versão; partidas anteriores não são recuperadas.
+
+## Berinjelas gigantes
+Uma berinjela gigante pode cair após um aviso roxo. A queda e o contato no chão causam 30 de dano na dificuldade
+normal. Quatro tiros de 10 de dano a destroem, tanto no ar quanto no chão. Destruir não dá pontos extras, mantendo
+a máxima fixa por fase. A primeira fase tem até uma queda; a última, até cinco. No chão, ela desaparece após
+sete segundos. O abrigo da barraca protege o jogador desse dano.
 
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou

@@ -21,6 +21,12 @@ export function botCommand(sim: Simulation): PlayerCommand {
     if (e.y < p.y - 24 && p.onGround) jump();
     else if (e.y > p.y + 12 || Math.abs(dx) > 200) cmd[dir] = true;
   } else cmd.right = true;
+  // Não fica atirando parado contra um obstáculo entre ele e um inimigo.
+  if (!bossActive && targets[0]) {
+    const enemy = targets[0];
+    const blocked = sim.level.solids.some((r) => r.y < p.y - 18 && r.y + r.h > p.y - 18 && r.x < Math.max(p.x, enemy.x) && r.x + r.w > Math.min(p.x, enemy.x));
+    if (blocked) cmd[enemy.x > p.x ? 'right' : 'left'] = true;
+  }
   // Obstáculo (sólido ou caixa) logo à frente: pula.
   const dir = cmd.right ? 1 : cmd.left ? -1 : 0;
   const ahead = [...sim.level.solids, ...s.crates.filter((c) => c.alive)].some((r) => dir !== 0 && r.y < p.y - 1 && r.y + r.h > p.y - p.h && (dir > 0 ? r.x - p.x < 30 && r.x > p.x : p.x - (r.x + r.w) < 30 && r.x < p.x));

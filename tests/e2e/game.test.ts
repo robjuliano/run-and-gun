@@ -4,6 +4,8 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { serve } from '../../scripts/serve.mjs';
+import { LEVEL_ORDER } from '../../src/game/config/levels';
+import { maximumScore, timeBonus } from '../../src/game/systems/scoring';
 
 let browser: Browser;
 let server: Awaited<ReturnType<typeof serve>>;
@@ -56,7 +58,7 @@ test('inicializa e navega pelos menus', async () => {
 });
 
 test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e celular', async () => {
-  for (const viewport of [{ width: 1280, height: 720 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
     const page = await open({ viewport });
     await click(page, 'select'); await screen(page, 'select');
     const list = page.locator('.roster-scroll');
@@ -74,6 +76,8 @@ test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e 
       assert.ok(await list.evaluate((s) => s.scrollHeight <= s.clientHeight + 1), 'os 12 personagens cabem sem rolar');
       const grid = (await page.locator('.roster').boundingBox())!;
       assert.ok(grid.width >= viewport.width * 0.95, 'grade aproveita a largura disponível');
+      const card = (await page.locator('.char').first().boundingBox())!;
+      assert.ok(card.height < 210, 'cartões não esticam para preencher a altura da tela');
     }
     await list.evaluate((s) => { s.scrollTop = s.scrollHeight; });
     await visibleActions();
@@ -90,6 +94,81 @@ test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e 
     await click(page, 'play'); assert.equal((await player(page)).characterId, 'sejones');
     await page.context().close();
   }
+});
+
+test('campanha e níveis: bloqueios, próxima fase, máxima, XP e persistência', async () => {
+  const page = await open();
+  await click(page, 'campaign'); await screen(page, 'campaign');
+  assert.equal(await page.locator('.campaign-card').count(), 20);
+  assert.equal(await page.locator('[data-action="level-2"]').isDisabled(), true);
+  await shot(page, 'campanha-20-fases');
+  await click(page, 'level-1');
+  await page.evaluate(({ baseScore, kills }) => {
+    const s = window.__game!.sim!.state; s.boss.mode = 'defeated'; s.time = 90; s.score = baseScore; s.kills = kills;
+    s.crates.forEach((c) => { c.alive = false; });
+  }, { baseScore: maximumScore(LEVEL_ORDER[0]!) - timeBonus(LEVEL_ORDER[0]!, 90), kills: LEVEL_ORDER[0]!.spawns.length });
+  await screen(page, 'victory');
+  assert.ok((await page.locator('[data-player-rank]').textContent())?.includes('PONTUAÇÃO MÁXIMA!'));
+  const xp = await page.evaluate(() => window.__game!.progression.data.xp);
+  assert.ok(xp > 0);
+  await shot(page, 'vitoria-progressao');
+  await click(page, 'next-level'); assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
+  await page.keyboard.press('Escape'); await click(page, 'restart');
+  assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+  await click(page, 'campaign'); await screen(page, 'campaign');
+  assert.equal(await page.locator('[data-action="level-2"]').isDisabled(), false);
+  assert.equal(await page.locator('[data-action="level-3"]').isDisabled(), true);
+  await click(page, 'back'); await click(page, 'progress'); await screen(page, 'progress');
+  assert.equal(await page.locator('.rank-step').count(), 8);
+  assert.ok((await page.locator('.rank-step').last().textContent())?.includes('Máxima nas 20 fases'));
+  await shot(page, 'niveis-jogador');
+  await page.context().close();
+});
+
+test('cenários distintos e BEARD OF MAYHEM somente após máxima em todas as 20', async () => {
+  const page = await open();
+  const levels = LEVEL_ORDER.map((l) => ({ id: l.id, score: maximumScore(l) }));
+  await page.evaluate((levels) => {
+    const g = window.__game!, p = g.progression.data;
+    p.xp = 999999; p.completed = levels.slice(0, 19).map((l) => l.id); p.perfect = [...p.completed];
+    p.best = Object.fromEntries(levels.slice(0, 19).map((l) => [l.id, l.score]));
+    g.open('progress');
+  }, levels);
+  assert.equal(await page.locator('[data-player-rank] h2').textContent(), 'Power beard');
+  for (const id of ['level-2', 'level-3', 'level-4', 'level-5']) {
+    await page.evaluate((id) => window.__game!.start(id), id); await page.waitForTimeout(120);
+    await shot(page, `cenario-${id}`);
+  }
+  await page.evaluate(({ score, kills }) => {
+    const g = window.__game!; g.start('level-20'); const s = g.sim!.state;
+    s.boss.mode = 'defeated'; s.time = 90; s.score = score; s.kills = kills; s.crates.forEach((c) => { c.alive = false; });
+  }, { score: maximumScore(LEVEL_ORDER[19]!) - timeBonus(LEVEL_ORDER[19]!, 90), kills: LEVEL_ORDER[19]!.spawns.length });
+  await screen(page, 'victory');
+  assert.equal(await page.locator('[data-player-rank] h2').textContent(), 'BEARD OF MAYHEM');
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  await click(page, 'progress'); await screen(page, 'progress');
+  assert.equal(await page.locator('[data-player-rank] h2').textContent(), 'BEARD OF MAYHEM');
+  await shot(page, 'beard-of-mayhem'); await page.context().close();
+});
+
+test('berinjela gigante: causa dano na queda e no contato, tiros destroem', async () => {
+  const page = await open(); await click(page, 'play');
+  await page.evaluate(() => { window.__game!.sim!.state.nextEggplantAt = 0; });
+  await page.waitForFunction(() => window.__game!.sim!.state.eggplants.length > 0);
+  await page.evaluate(() => { const s = window.__game!.sim!.state; s.eggplants[0]!.x = s.players[0]!.x; });
+  await page.waitForFunction(() => window.__game!.sim!.state.eggplants[0]?.phase === 'falling');
+  await page.waitForTimeout(650); await shot(page, 'berinjela-gigante-caindo');
+  await page.waitForFunction(() => window.__game!.sim!.state.eggplants[0]?.phase === 'landed');
+  assert.equal((await player(page)).health, 70);
+  await page.waitForFunction(() => window.__game!.sim!.state.players[0]!.health < 70);
+  await page.evaluate(() => { window.__game!.sim!.state.eggplants[0]!.timer = 30; });
+  const aim = await page.evaluate(() => window.__game!.sim!.state.players[0]!.x > window.__game!.sim!.state.eggplants[0]!.x ? 'ArrowLeft' : 'ArrowRight');
+  await page.keyboard.press(aim);
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => window.__game!.sim!.state.eggplants.length === 0, undefined, { timeout: 3000 }); await page.keyboard.up('Space');
+  assert.ok((await player(page)).health > 0); await page.context().close();
 });
 
 test('Julio e Serjones: retratos, bordões, seleção persistida e partida', async () => {
