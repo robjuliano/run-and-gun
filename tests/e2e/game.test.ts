@@ -55,6 +55,38 @@ test('inicializa e navega pelos menus', async () => {
   await page.context().close();
 });
 
+test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e celular', async () => {
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    const page = await open({ viewport });
+    await click(page, 'select'); await screen(page, 'select');
+    const list = page.locator('.roster-scroll');
+    const back = page.locator('[data-action="back"]');
+    const play = page.locator('[data-action="play"]');
+    const visibleActions = async () => {
+      for (const action of [back, play]) {
+        const box = (await action.boundingBox())!;
+        assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height);
+      }
+      assert.equal(await page.locator('[data-screen="select"]').evaluate((s) => s.scrollHeight > s.clientHeight), false);
+    };
+    await visibleActions();
+    await list.evaluate((s) => { s.scrollTop = s.scrollHeight; });
+    await visibleActions();
+    const before = await list.evaluate((s) => s.scrollTop);
+    await click(page, 'pick-sejones');
+    const after = await list.evaluate((s) => s.scrollTop);
+    assert.ok(Math.abs(after - before) <= 6, `selecionar não muda a posição da lista (${viewport.width}: ${before} → ${after})`);
+    assert.equal(await page.locator('.selection-summary').textContent(), 'Selecionado: Serjones');
+    assert.equal(await play.textContent(), 'Jogar com Serjones');
+    await visibleActions(); await shot(page, `selecao-${viewport.width}x${viewport.height}`);
+    await click(page, 'back'); await screen(page, 'menu');
+    await click(page, 'select'); await screen(page, 'select');
+    await visibleActions();
+    await click(page, 'play'); assert.equal((await player(page)).characterId, 'sejones');
+    await page.context().close();
+  }
+});
+
 test('Julio e Serjones: retratos, bordões, seleção persistida e partida', async () => {
   const page = await open();
   for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!']]) {

@@ -55,7 +55,7 @@ export class Screens {
     // Nas telas de fim, os botões esperam um instante para não serem acionados sem querer.
     const buttons = [...this.root.querySelectorAll('button')];
     if (focusDelay) for (const b of buttons) b.disabled = true;
-    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: name !== 'select' }); }, focusDelay);
+    this.timer = window.setTimeout(() => { for (const b of buttons) b.disabled = false; (this.root.querySelector<HTMLButtonElement>('[aria-pressed=true], [data-focus]') ?? buttons[0])?.focus({ preventScroll: true }); }, focusDelay);
   }
 
   main(playerName = ''): void {
@@ -70,13 +70,25 @@ export class Screens {
   }
 
   select(selected: string, portrait: (id: string) => HTMLElement): void {
+    const previousScroll = this.root.querySelector('.roster-scroll')?.scrollTop;
+    const character = getCharacter(selected);
     const cards = CHARACTERS.map((c) => {
       const pick = this.button(c.id === selected ? '✔ Selecionado' : 'Selecionar', `pick-${c.id}`, () => this.actions.selectCharacter(c.id));
       pick.setAttribute('aria-pressed', String(c.id === selected));
-      return el('div', { class: 'card char' }, portrait(c.id), el('div', {}, el('h2', {}, c.name), el('p', {}, c.description), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
-        el('p', {}, `Vida ${c.maxHealth} · Velocidade ${c.walkSpeed}/${c.runSpeed} · Dano ${c.damage}`), pick));
+      const image = portrait(c.id);
+      image.setAttribute('aria-label', `Retrato de ${c.name}`);
+      return el('div', { class: `card char${c.id === selected ? ' is-selected' : ''}` }, image, el('div', {}, el('h2', {}, c.name), el('p', { class: 'char-description' }, c.description), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
+        el('p', { class: 'char-stats' }, `Vida ${c.maxHealth} · Velocidade ${c.walkSpeed}/${c.runSpeed} · Dano ${c.damage}`), pick));
     });
-    this.show('select', true, 0, el('h2', {}, 'Escolha seu personagem'), el('div', { class: 'roster' }, ...cards), el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+    this.show('select', true, 0,
+      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()),
+        el('div', { class: 'selection-heading' }, el('h2', { id: 'selection-title' }, 'Escolha seu personagem'), el('p', {}, `${CHARACTERS.length} personagens · Escolha e entre na ação`))),
+      el('div', { class: 'roster-scroll', role: 'region', 'aria-labelledby': 'selection-title' }, el('div', { class: 'roster' }, ...cards)),
+      el('footer', { class: 'selection-footer' }, el('p', { class: 'selection-summary', 'aria-live': 'polite' }, 'Selecionado: ', el('strong', {}, character.name)),
+        this.button(`Jogar com ${character.name}`, 'play', () => this.actions.play())));
+    const scroller = this.root.querySelector('.roster-scroll')!;
+    if (previousScroll !== undefined) scroller.scrollTop = previousScroll;
+    else this.root.querySelector('[aria-pressed=true]')?.closest('.char')?.scrollIntoView({ block: 'nearest' });
   }
 
   settings(settings: Settings): void {

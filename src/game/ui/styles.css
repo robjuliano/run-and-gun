@@ -42,6 +42,54 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .roster p { font-size: clamp(12px, 2.2vmin, 15px); }
 .roster .quote { color: var(--accent); font-weight: bold; }
 
+/* A seleção mantém navegação e ação visíveis; só os personagens rolam. */
+.screen[data-screen="select"] { justify-content: flex-start; gap: 0; padding: 0; overflow: hidden; }
+.selection-header, .selection-footer { flex: none; display: flex; align-items: center; gap: 18px; width: 100%; padding: 14px max(20px, calc((100% - 940px) / 2)); background: #171026; z-index: 1; }
+.selection-header { border-bottom: 2px solid #66405d; }
+.selection-heading { min-width: 0; text-align: left; }
+.selection-heading h2 { font-size: clamp(18px, 3.8vmin, 28px); }
+.selection-heading p { margin-top: 5px; font-size: 13px; color: #d1bfcf; }
+.roster-scroll { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--accent) var(--panel); padding: 18px 20px 22px; scroll-padding-block: 18px; }
+.roster-scroll .roster { margin: 0 auto; gap: 14px; }
+.roster-scroll .char { padding: 12px; gap: 10px; }
+.roster-scroll .char img, .roster-scroll .char canvas { width: 100px; height: 120px; }
+.roster-scroll .char > div { width: 100%; gap: 8px; }
+.roster-scroll .char h2 { font-size: 21px; }
+.roster-scroll .char p { font-size: 13px; line-height: 1.4; }
+.roster-scroll .char .char-stats { font-size: 11px; color: #d1bfcf; }
+.roster-scroll .char button { width: 100%; font-size: 14px; }
+.roster-scroll .is-selected { border-color: var(--ink); background: #30203d; box-shadow: 0 0 0 2px var(--accent), 5px 5px 0 #000; }
+.roster-scroll [aria-pressed="true"] { background: #704127; color: #fff4d6; }
+.selection-footer { justify-content: space-between; border-top: 2px solid #66405d; }
+.selection-summary { text-align: left; font-size: 14px; color: #d1bfcf; }
+.selection-summary strong { color: var(--ink); }
+.selection-footer button { background: #a93b29; border-color: var(--accent); }
+@media (max-width: 600px), (max-height: 450px) {
+  .selection-header, .selection-footer { padding: 9px 14px; gap: 12px; }
+  .selection-header button, .selection-footer button { font-size: 13px; padding: 9px 12px; min-height: 40px; }
+  .selection-heading h2 { font-size: 18px; }
+  .selection-heading p { display: none; }
+  .selection-summary { font-size: 12px; }
+  .roster-scroll { padding: 12px 14px 18px; }
+  .roster-scroll .roster { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+  .roster-scroll .char h2 { font-size: 18px; }
+}
+@media (max-width: 360px) {
+  .selection-heading h2 { font-size: 15px; }
+  .selection-summary { max-width: 90px; }
+  .roster-scroll .roster { grid-template-columns: 1fr; }
+}
+@media (max-height: 450px) and (min-width: 601px) {
+  .roster-scroll .char { gap: 6px; padding: 10px; }
+  .roster-scroll .char img, .roster-scroll .char canvas { width: 60px; height: 72px; }
+  .roster-scroll .char > div { gap: 6px; }
+  .roster-scroll .char h2 { font-size: 16px; }
+  .roster-scroll .char .char-description { display: none; }
+  .roster-scroll .char .quote { font-size: 11px; min-height: 31px; }
+  .roster-scroll .char .char-stats { font-size: 10px; }
+  .roster-scroll .char button { padding: 7px 8px; font-size: 12px; }
+}
+
 /* Ranking */
 .name-form { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 92vw); }
 .name-form div { display: flex; gap: 8px; width: 100%; }
