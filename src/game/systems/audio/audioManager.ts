@@ -7,6 +7,7 @@ import type { SfxName } from './eventMap';
 import { Speech } from './speech';
 import { scream, type ScreamKind } from './scream';
 import { MusicPlayer } from './music';
+import { languageLocale, localizedVoice } from '../../utils/i18n';
 
 const SCREAMS: Partial<Record<AudioEvent, ScreamKind>> = { damage: 'yelp', death: 'death', victory: 'cheer' };
 
@@ -36,6 +37,7 @@ export class AudioManager {
   private noise: AudioBuffer | null = null;
   private clock = () => performance.now() / 1000;
   private pitch = 1;
+  private catchphrase?: string;
   onSubtitle: (text: string) => void = () => {};
 
   constructor(private assets: AssetStore, private settings: Settings) {}
@@ -67,6 +69,7 @@ export class AudioManager {
   setCharacter(character: CharacterConfig): void {
     this.director = new VoiceDirector(character.audio);
     this.pitch = character.voicePitch;
+    this.catchphrase = character.catchphrase;
   }
 
   sfx(name: SfxName): void {
@@ -94,6 +97,7 @@ export class AudioManager {
     const choice = this.director?.request(event, this.clock());
     if (!choice) return null;
     if (choice.interrupt) this.stopVoices();
+    choice.line = localizedVoice(choice.line, this.catchphrase);
     const { text, file, lang } = choice.line;
     if (this.settings.subtitles && text) this.onSubtitle(text);
     if (this.settings.voice <= 0) return choice;
@@ -133,14 +137,14 @@ export class AudioManager {
   }
 
   /** Avisos do cenário têm prioridade sobre as falas comuns do personagem. */
-  announce(text: string, file: string): void {
+  announce(text: string, file: string, lang = languageLocale()): void {
     this.stopVoices();
     const request = this.voiceRequest;
     this.director?.setDuration(this.clock(), 2, 4);
     if (this.settings.subtitles) this.onSubtitle(text);
     if (this.settings.voice <= 0) return;
     const speak = () => this.speech.speak(text, {
-      lang: 'pt-BR', pitch: 1, rate: 1.05, volume: this.settings.voice,
+      lang, pitch: 1, rate: 1.05, volume: this.settings.voice,
       onEnd: () => {}, onFail: () => {},
     });
     if (!this.ctx) { speak(); return; }

@@ -57,6 +57,61 @@ test('inicializa e navega pelos menus', async () => {
   await page.context().close();
 });
 
+test('EN e ES: navegação traduzida, idioma persistido, controles e HUD no desktop e celular', async () => {
+  const copy = {
+    en: { settings: 'Settings', choose: 'Choose your character', stage: 'Neighborhood Center', health: 'HEALTH', fire: 'FIRE', jump: 'JUMP', pause: 'Paused', victory: 'VICTORY!', rank: 'Beginner', lang: 'en-US' },
+    es: { settings: 'Configuración', choose: 'Elige tu personaje', stage: 'Centro del barrio', health: 'SALUD', fire: 'FUEGO', jump: 'SALTO', pause: 'Pausa', victory: '¡VICTORIA!', rank: 'Principiante', lang: 'es-ES' },
+  };
+  for (const language of ['en', 'es'] as const) for (const mobile of [false, true]) {
+    const page = await open(mobile ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : undefined);
+    await page.addInitScript(() => {
+      const labels = new Set<string>();
+      (window as unknown as { __drawn: Set<string> }).__drawn = labels;
+      const original = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (value, x, y, maxWidth) { labels.add(value); original.call(this, value, x, y, maxWidth ?? 10000); };
+    });
+    await page.selectOption('[data-language]', language);
+    assert.equal(await page.locator('[data-action="settings"]').textContent(), copy[language].settings);
+    assert.equal(await page.locator('html').getAttribute('lang'), copy[language].lang);
+    await shot(page, `menu-${language}-${mobile ? 'mobile' : 'desktop'}`);
+    await page.reload(); await page.waitForSelector('body[data-ready]');
+    assert.equal(await page.locator('[data-language]').inputValue(), language);
+    await click(page, 'settings'); await screen(page, 'settings');
+    assert.equal(await page.locator('#language').inputValue(), language);
+    await page.selectOption('#language', 'pt'); await page.selectOption('#language', language);
+    assert.equal(await page.locator('[data-screen="settings"] h2').textContent(), copy[language].settings);
+    await click(page, 'back'); await click(page, 'select'); await screen(page, 'select');
+    assert.equal(await page.locator('#selection-title').textContent(), copy[language].choose);
+    const bearded = page.locator('.char').filter({ has: page.locator('[data-action="pick-bearded666"]') });
+    assert.equal(await bearded.locator('.quote').textContent(), '“Swing that club, if you know what i mean!”');
+    await click(page, 'back'); await click(page, 'campaign'); await screen(page, 'campaign');
+    assert.equal(await page.locator('.campaign-card h2').first().textContent(), copy[language].stage);
+    assert.equal(await page.locator('.campaign-card').count(), 20);
+    await click(page, 'back'); await click(page, 'progress'); await screen(page, 'progress');
+    assert.equal(await page.locator('[data-player-rank] h2').textContent(), copy[language].rank);
+    assert.ok((await page.locator('.rank-step').last().textContent())?.includes('BEARD OF MAYHEM'));
+    await click(page, 'back'); await click(page, 'controls'); await screen(page, 'controls');
+    assert.ok((await page.locator('[data-screen="controls"]').textContent())?.includes(copy[language].fire));
+    await click(page, 'back');
+    await page.evaluate(() => (window as unknown as { __drawn: Set<string> }).__drawn.clear());
+    await click(page, 'play'); await page.waitForTimeout(100);
+    assert.ok(await page.evaluate((health) => (window as unknown as { __drawn: Set<string> }).__drawn.has(health), copy[language].health));
+    assert.equal(await page.locator('[data-btn="fire"]').textContent(), copy[language].fire);
+    assert.equal(await page.locator('[data-btn="jump"]').textContent(), copy[language].jump);
+    await shot(page, `jogo-${language}-${mobile ? 'mobile' : 'desktop'}`);
+    await page.keyboard.press('Escape'); await screen(page, 'pause');
+    assert.equal(await page.locator('[data-screen="pause"] h2').textContent(), copy[language].pause);
+    await click(page, 'resume');
+    await page.evaluate(() => { window.__game!.sim!.state.boss.mode = 'defeated'; });
+    await screen(page, 'victory');
+    assert.equal(await page.locator('[data-screen="victory"] > h2').textContent(), copy[language].victory);
+    const xp = await page.evaluate(() => window.__game!.progression.data.xp);
+    await click(page, 'menu'); await page.selectOption('[data-language]', 'pt');
+    assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+    await page.context().close();
+  }
+});
+
 test('seleção: Voltar e Jogar sempre visíveis; preserva rolagem no desktop e celular', async () => {
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
     const page = await open({ viewport });

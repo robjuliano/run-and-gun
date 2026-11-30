@@ -16,6 +16,7 @@ import type { PlayerCommand } from '../types';
 import { Screens } from '../ui/screens';
 import { loadSettings, saveSettings, type Settings } from '../utils/settings';
 import { Progression } from '../systems/progression';
+import { getLanguage, setLanguage, languageLocale, t } from '../utils/i18n';
 
 export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress' | 'playing' | 'paused' | 'result';
 const LOCAL_PLAYER = 'player-1';
@@ -42,6 +43,8 @@ export class App {
   private submitted: Simulation | null = null;
 
   constructor(private assets: AssetStore, private dom: { canvas: HTMLCanvasElement; ui: HTMLElement; touch: HTMLElement; pause: HTMLElement; rotate: HTMLElement }) {
+    setLanguage(this.settings.language);
+    this.translateControls();
     this.renderer = new Renderer(dom.canvas, assets);
     this.audio = new AudioManager(assets, this.settings);
     this.audio.onSubtitle = (t) => { this.renderer.bubble = { text: t, time: 1.6 }; };
@@ -92,6 +95,23 @@ export class App {
     Object.assign(this.settings, patch);
     saveSettings(this.settings);
     this.audio.applySettings();
+    if (patch.language) {
+      setLanguage(patch.language); this.audio.stopVoices(); this.translateControls();
+      if (this.scene === 'settings') this.open('settings'); else this.toMenu();
+    }
+  }
+
+  private translateControls(): void {
+    document.documentElement.lang = languageLocale();
+    this.dom.canvas.setAttribute('aria-label', t('Área do jogo'));
+    this.dom.pause.setAttribute('aria-label', t('Pausar'));
+    const labels = { left: 'Esquerda', right: 'Direita', crouch: 'Agachar', jump: 'Pular', fire: 'Atirar', interact: 'Entrar na barraca' };
+    for (const [button, label] of Object.entries(labels)) this.dom.touch.querySelector(`[data-btn="${button}"]`)?.setAttribute('aria-label', t(label));
+    for (const [button, label] of [['jump', 'PULO'], ['fire', 'FOGO'], ['interact', 'ENTRAR']]) {
+      const node = this.dom.touch.querySelector(`[data-btn="${button}"]`); if (node) node.textContent = t(label!);
+    }
+    this.dom.rotate.querySelector('p')!.textContent = t('Gire o aparelho para a horizontal');
+    this.dom.rotate.querySelector('button')!.textContent = t('Jogar assim mesmo');
   }
 
   private syncControls(): void {
@@ -123,7 +143,7 @@ export class App {
 
   private loadRanking(): void {
     fetchRanking().then((data) => { if (this.scene === 'ranking') this.screens.fillRanking(data, this.settings.playerName); })
-      .catch(() => { if (this.scene === 'ranking') this.screens.fillRanking('Ranking indisponível agora (sem conexão com o servidor).'); });
+      .catch(() => { if (this.scene === 'ranking') this.screens.fillRanking(t('Ranking indisponível agora (sem conexão com o servidor).')); });
   }
 
   private saveName(name: string): void {
@@ -138,10 +158,10 @@ export class App {
     const sim = this.sim;
     if (!sim || !this.settings.playerName || this.submitted === sim || this.autopilot) return;
     this.submitted = sim;
-    if (sim.state.score <= 0) { this.screens.fillRanking('Faça pelo menos 1 ponto para entrar no ranking.'); return; }
+    if (sim.state.score <= 0) { this.screens.fillRanking(t('Faça pelo menos 1 ponto para entrar no ranking.')); return; }
     submitScore(this.settings.playerName, sim.state.players[0]?.characterId ?? this.settings.characterId, sim.state)
       .then((data) => { if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(data); })
-      .catch((e: Error) => { if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(`Não deu para salvar no ranking: ${e.message}`); });
+      .catch(() => { if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(t('Não deu para salvar no ranking. Tente novamente mais tarde.')); });
   }
 
   private portrait(id: string): HTMLElement {
@@ -182,11 +202,11 @@ export class App {
     if (sfx) this.audio.sfx(sfx);
     const voice = VOICE_FOR_EVENT[event.type];
     if (voice) this.audio.voice(voice);
-    if (event.type === 'tentLanded') this.audio.announce('Barraca Armada', 'assets/audio/announcer/tent-landed.mp3');
-    if (event.type === 'tentEntered') this.audio.announce('Assa Fadaaaaaa!', 'assets/audio/announcer/tent-entered.mp3');
-    if (event.type === 'bossEncounter') { this.audio.playMusic('boss'); this.renderer.banner = { text: 'CHEFÃO!', time: 1.8 }; }
-    if (event.type === 'gateOpened') this.renderer.banner = { text: 'ÁREA LIMPA!', time: 1.4 };
-    if (event.type === 'bossPhase2') this.renderer.banner = { text: 'ELE FICOU BRAVO!', time: 1.6 };
+    if (event.type === 'tentLanded') this.audio.announce(t('Barraca Armada'), getLanguage() === 'pt' ? 'assets/audio/announcer/tent-landed.mp3' : '');
+    if (event.type === 'tentEntered') this.audio.announce('Assa Fadaaaaaa!', 'assets/audio/announcer/tent-entered.mp3', 'pt-BR');
+    if (event.type === 'bossEncounter') { this.audio.playMusic('boss'); this.renderer.banner = { text: t('CHEFÃO!'), time: 1.8 }; }
+    if (event.type === 'gateOpened') this.renderer.banner = { text: t('ÁREA LIMPA!'), time: 1.4 };
+    if (event.type === 'bossPhase2') this.renderer.banner = { text: t('ELE FICOU BRAVO!'), time: 1.6 };
     if (event.type === 'victory' || event.type === 'defeat') this.audio.playMusic(null);
   }
 
@@ -216,8 +236,8 @@ export class App {
       const local = this.sim.state.players.find((p) => p.id === LOCAL_PLAYER)!;
       const interact = this.dom.touch.querySelector<HTMLButtonElement>('[data-btn="interact"]')!;
       interact.classList.toggle('hidden', !local.alive || (!local.tentId && !nearbyTent(this.sim.state, local)));
-      interact.textContent = local.tentId ? 'SAIR' : 'ENTRAR';
-      interact.setAttribute('aria-label', local.tentId ? 'Sair da barraca' : 'Entrar na barraca');
+      interact.textContent = t(local.tentId ? 'SAIR' : 'ENTRAR');
+      interact.setAttribute('aria-label', t(local.tentId ? 'Sair da barraca' : 'Entrar na barraca'));
       if (this.scene === 'result') this.renderer.update(this.sim.state, this.sim.level, LOCAL_PLAYER, delta);
       this.renderer.draw(this.sim.state, this.sim.level, LOCAL_PLAYER);
     } else this.renderer.draw(this.demo.state, LEVELS[DEFAULT_LEVEL_ID]!, LOCAL_PLAYER);

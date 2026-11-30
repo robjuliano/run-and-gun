@@ -7,6 +7,7 @@ import { rightLimit, sectionCleared } from '../systems/spawning/spawner';
 import { nearbyTent } from '../systems/hazards/tents';
 import type { EnemyState, GameState, PlayerState } from '../types';
 import { clamp } from '../utils/math';
+import { t } from '../utils/i18n';
 import type { AssetStore } from './assets';
 import { Background } from './background';
 import { Effects } from './effects';
@@ -122,7 +123,7 @@ export class Renderer {
     if (this.bubble) this.drawBubble(this.bubble.text, local.x, local.y - local.h - 18);
     else if (local.alive) {
       const tent = nearbyTent(state, local);
-      if (tent) this.drawBubble(local.tentId ? 'E ou movimento: sair' : 'E: entrar · tiros: destruir', tent.x, tent.y - tent.h - 10);
+      if (tent) this.drawBubble(t(local.tentId ? 'E ou movimento: sair' : 'E: entrar · tiros: destruir'), tent.x, tent.y - tent.h - 10);
     }
     g.restore();
     if (this.effects.flash > 0) { g.fillStyle = `rgba(255,40,30,${this.effects.flash})`; g.fillRect(0, 0, VIEW.width, VIEW.height); }
@@ -136,9 +137,9 @@ export class Renderer {
     const limit = rightLimit(state, level);
     const blink = Math.floor(state.time * 3) % 2 === 0;
     const section = level.sections.findIndex((_, i) => !state.openGates.includes(i));
-    if (section >= 0 && player.x > limit - 60 && !sectionCleared(state, level, section)) text(this.g, 'LIMPE A ÁREA!', VIEW.width / 2, 55, '#ff7a6a', 14, 'center');
-    else if (blink && !state.enemies.some((e) => e.alive)) text(this.g, 'AVANCE ▶', VIEW.width - 10, 55, '#fff3a0', 12, 'right');
-    if (state.time < 6) text(this.g, level.name.toUpperCase(), VIEW.width / 2, 100, '#fff4d6', 12, 'center');
+    if (section >= 0 && player.x > limit - 60 && !sectionCleared(state, level, section)) text(this.g, t('LIMPE A ÁREA!'), VIEW.width / 2, 55, '#ff7a6a', 14, 'center');
+    else if (blink && !state.enemies.some((e) => e.alive)) text(this.g, t('AVANCE ▶'), VIEW.width - 10, 55, '#fff3a0', 12, 'right');
+    if (state.time < 6) text(this.g, t(level.name).toUpperCase(), VIEW.width / 2, 100, '#fff4d6', 12, 'center');
   }
 
   private drawTerrain(level: LevelConfig): void {
@@ -194,7 +195,7 @@ export class Renderer {
     if (b.mode === 'dying') this.g.globalAlpha = Math.max(0.15, b.timer / BOSS.deathTime);
     this.sprite(this.sheets.boss, frame, b.x + jitter, b.y + 1, false, b.hitFlash > 0);
     this.g.globalAlpha = 1;
-    if (b.mode === 'telegraph') text(this.g, b.attack === 'volley' ? '! RAJADA !' : '! BOMBAS !', b.x, b.y - b.h - 18, '#ff4d3d', 12, 'center');
+    if (b.mode === 'telegraph') text(this.g, t(b.attack === 'volley' ? '! RAJADA !' : '! BOMBAS !'), b.x, b.y - b.h - 18, '#ff4d3d', 12, 'center');
   }
 
   private drawPlayer(p: PlayerState, time: number): void {
@@ -215,14 +216,14 @@ export class Renderer {
     for (const tent of state.tents) {
       if (tent.phase !== 'landed') {
         g.fillStyle = 'rgba(255,74,52,.25)'; g.fillRect(tent.x - tent.w / 2, tent.groundY - 4, tent.w, 4);
-        if (Math.floor(state.time * 7) % 2 === 0) text(g, '▼ BARRACA! ▼', tent.x, 28, '#fff36a', 10, 'center');
+        if (Math.floor(state.time * 7) % 2 === 0) text(g, t('▼ BARRACA! ▼'), tent.x, 28, '#fff36a', 10, 'center');
       }
       if (tent.phase === 'warning') continue;
       g.globalAlpha = tent.phase === 'landed' ? Math.min(1, tent.timer) : 1;
       this.sprite(this.sheets.tent, 0, tent.x, tent.y, false, tent.hitFlash > 0);
       if (tent.phase === 'landed' && state.players.some((p) => p.tentId === tent.id)) {
         g.fillStyle = '#284f80'; g.beginPath(); g.moveTo(tent.x - 28, tent.y - 9); g.lineTo(tent.x - 5, tent.y - 40); g.lineTo(tent.x + 9, tent.y - 8); g.closePath(); g.fill();
-        text(g, 'ABRIGADO', tent.x, tent.y - 18, '#fff36a', 8, 'center');
+        text(g, t('ABRIGADO'), tent.x, tent.y - 18, '#fff36a', 8, 'center');
       }
       if (tent.phase === 'landed' && tent.health < TENTS.health) {
         g.fillStyle = '#120c18'; g.fillRect(tent.x - 20, tent.y - tent.h - 5, 40, 3);
@@ -237,7 +238,7 @@ export class Renderer {
     for (const eggplant of state.eggplants) {
       if (eggplant.phase !== 'landed') {
         g.fillStyle = 'rgba(191,78,231,.5)'; g.fillRect(eggplant.x - eggplant.w / 2, eggplant.groundY - 4, eggplant.w, 4);
-        if (Math.floor(state.time * 7) % 2 === 0) text(g, '▼ BERINJELA! ▼', eggplant.x, 48, '#e0a4ff', 10, 'center');
+        if (Math.floor(state.time * 7) % 2 === 0) text(g, t('▼ BERINJELA! ▼'), eggplant.x, 48, '#e0a4ff', 10, 'center');
       }
       if (eggplant.phase === 'warning') continue;
       g.globalAlpha = eggplant.phase === 'landed' ? Math.min(1, eggplant.timer) : 1;

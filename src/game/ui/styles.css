@@ -5,6 +5,10 @@ body { font-family: "Courier New", ui-monospace, monospace; color: var(--ink); t
 #app { position: fixed; inset: 0; display: grid; place-items: center; }
 #game { width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; image-rendering: pixelated; background: #000; }
 .hidden { display: none !important; }
+.language-picker { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.language-picker label { font-size: 13px; }
+.language-picker select { font: bold 14px "Courier New", monospace; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); padding: 7px 12px; min-height: 38px; touch-action: manipulation; }
+.language-picker select:focus-visible { outline: 3px solid var(--accent); }
 #ui { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
 .screen { pointer-events: auto; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: min(1.6vh, 12px); padding: 12px; overflow-y: auto; touch-action: pan-y; background: rgba(10, 6, 20, .78); text-align: center; }
 .screen.solid { background: linear-gradient(#1b1035, #51204a 60%, #b5483b); }

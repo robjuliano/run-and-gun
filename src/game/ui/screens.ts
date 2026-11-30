@@ -1,5 +1,4 @@
 import { CHARACTERS, getCharacter } from '../config/characters';
-import { DIFFICULTIES } from '../config/difficulty';
 import { formatTime } from '../render/hud';
 import { cleanName, type RankingResult } from '../systems/ranking';
 import type { GameState } from '../types';
@@ -7,6 +6,7 @@ import type { Settings } from '../utils/settings';
 import { LEVEL_ORDER, LEVELS } from '../config/levels';
 import { freshProgress, isUnlocked, rankIndex, RANKS, type Progress, type ProgressReward } from '../systems/progression';
 import { maximumScore } from '../systems/scoring';
+import { getLanguage, LANGUAGES, t, type Language } from '../utils/i18n';
 
 export interface MenuActions {
   play(): void; menu(): void; restart(): void; resume(): void;
@@ -34,7 +34,7 @@ export class Screens {
     window.addEventListener('keydown', (e) => {
       if (!this.current) return;
       if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
-      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) return;
       const delta = ['ArrowDown', 'KeyS'].includes(e.code) ? 1 : ['ArrowUp', 'KeyW'].includes(e.code) ? -1 : 0;
       if (!delta) return;
       e.preventDefault();
@@ -63,54 +63,61 @@ export class Screens {
   }
 
   main(playerName = '', progress: Progress = freshProgress()): void {
-    this.show('menu', true, 0, el('h1', {}, 'FIRE BEARD'), el('p', {}, 'Run and gun entre amigos'),
-      ...(playerName ? [el('p', { class: 'player' }, `Jogador: ${playerName}`)] : []),
+    this.show('menu', true, 0, el('h1', {}, 'FIRE BEARD'), el('p', {}, t('Run and gun entre amigos')), this.languagePicker('menu-language'),
+      ...(playerName ? [el('p', { class: 'player' }, t('Jogador: {name}', { name: playerName }))] : []),
       el('div', { class: 'menu' },
-        this.button(`Jogar · Fase ${LEVEL_ORDER.findIndex((l) => l.id === progress.selectedLevel) + 1}`, 'play', () => this.actions.play()),
-        this.button('Campanha · 20 fases', 'campaign', () => this.actions.open('campaign')),
-        this.button('Selecionar personagem', 'select', () => this.actions.open('select')),
-        this.button(`Nível: ${RANKS[rankIndex(progress)]!.name}`, 'progress', () => this.actions.open('progress')),
-        this.button('Ranking', 'ranking', () => this.actions.open('ranking')),
-        this.button('Configurações', 'settings', () => this.actions.open('settings')),
-        this.button('Controles', 'controls', () => this.actions.open('controls'))));
+        this.button(t('Jogar · Fase {n}', { n: LEVEL_ORDER.findIndex((l) => l.id === progress.selectedLevel) + 1 }), 'play', () => this.actions.play()),
+        this.button(t('Campanha · 20 fases'), 'campaign', () => this.actions.open('campaign')),
+        this.button(t('Selecionar personagem'), 'select', () => this.actions.open('select')),
+        this.button(t('Nível: {name}', { name: t(RANKS[rankIndex(progress)]!.name) }), 'progress', () => this.actions.open('progress')),
+        this.button(t('Ranking'), 'ranking', () => this.actions.open('ranking')),
+        this.button(t('Configurações'), 'settings', () => this.actions.open('settings')),
+        this.button(t('Controles'), 'controls', () => this.actions.open('controls'))));
+  }
+
+  private languagePicker(id: string): HTMLElement {
+    const select = el('select', { id, 'data-language': '', 'aria-label': t('Idioma') }, ...LANGUAGES.map((language) => el('option', { value: language }, { pt: 'Português', en: 'English', es: 'Español' }[language])));
+    select.value = getLanguage();
+    select.addEventListener('change', () => this.actions.changeSettings({ language: select.value as Language }));
+    return el('div', { class: 'language-picker' }, el('label', { for: id }, t('Idioma')), select);
   }
 
   private rankPanel(progress: Progress, reward?: ProgressReward | null): HTMLElement {
     const index = rankIndex(progress), rank = RANKS[index]!, next = RANKS[index + 1];
     const ratio = !next ? 1 : next.xp === null ? progress.perfect.length / LEVEL_ORDER.length : (progress.xp - rank.xp!) / (next.xp - rank.xp!);
-    const label = !next ? 'Título máximo conquistado!' : next.xp === null ? `${progress.perfect.length}/20 fases com pontuação máxima para BEARD OF MAYHEM` : `${progress.xp} XP · faltam ${next.xp - progress.xp} XP para ${next.name}`;
+    const label = !next ? t('Título máximo conquistado!') : next.xp === null ? t('{n}/20 fases com pontuação máxima para BEARD OF MAYHEM', { n: progress.perfect.length }) : t('{xp} XP · faltam {remaining} XP para {rank}', { xp: progress.xp, remaining: next.xp - progress.xp, rank: t(next.name) });
     const bar = el('progress', { max: '100', value: String(Math.max(0, Math.min(100, ratio * 100))), 'aria-label': label });
     return el('div', { class: 'card rank-panel', 'data-player-rank': '' },
-      ...(reward ? [el('p', { class: 'rank-reward' }, `${reward.promoted ? 'RANK UP! · ' : ''}+${reward.xp} XP${reward.perfect ? ' · PONTUAÇÃO MÁXIMA!' : ''}`)] : []),
-      el('h2', {}, rank.name), bar, el('p', {}, label));
+      ...(reward ? [el('p', { class: 'rank-reward' }, `${reward.promoted ? t('RANK UP!') + ' · ' : ''}+${reward.xp} XP${reward.perfect ? ' · ' + t('PONTUAÇÃO MÁXIMA!') : ''}`)] : []),
+      el('h2', {}, t(rank.name)), bar, el('p', {}, label));
   }
 
   progress(progress: Progress): void {
     const index = rankIndex(progress);
     this.show('progress', true, 0,
-      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()), el('h2', {}, 'Sua jornada')),
+      el('header', { class: 'selection-header' }, this.button(t('← Voltar'), 'back', () => this.actions.menu()), el('h2', {}, t('Sua jornada'))),
       el('div', { class: 'collection-scroll' }, this.rankPanel(progress),
-        el('p', { class: 'progress-note' }, '10 pontos = 1 XP · vitória = +200 XP. Progresso salvo neste navegador.'),
-        el('p', { class: 'progress-note' }, `Pontuação máxima em ${progress.perfect.length}/20 fases. BEARD OF MAYHEM exige as 20, independentemente do XP.`),
+        el('p', { class: 'progress-note' }, t('10 pontos = 1 XP · vitória = +200 XP. Progresso salvo neste navegador.')),
+        el('p', { class: 'progress-note' }, t('Pontuação máxima em {n}/20 fases. BEARD OF MAYHEM exige as 20, independentemente do XP.', { n: progress.perfect.length })),
         el('div', { class: 'rank-list' }, ...RANKS.map((r, i) => el('div', { class: `rank-step${i === index ? ' current' : ''}` },
-          el('strong', {}, `${i < index ? '✔ ' : i === index ? '► ' : ''}${i + 1}. ${r.name}`),
-          el('span', {}, r.xp === null ? 'Máxima nas 20 fases' : `${r.xp} XP`))))));
+          el('strong', {}, `${i < index ? '✔ ' : i === index ? '► ' : ''}${i + 1}. ${t(r.name)}`),
+          el('span', {}, r.xp === null ? t('Máxima nas 20 fases') : `${r.xp} XP`))))));
   }
 
   campaign(progress: Progress): void {
     this.show('campaign', true, 0,
-      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()),
-        el('div', { class: 'selection-heading' }, el('h2', {}, 'Campanha · 20 fases'), el('p', {}, `${progress.completed.length}/20 vitórias · ${progress.perfect.length}/20 pontuações máximas`))),
-      el('div', { class: 'collection-scroll' }, el('p', { class: 'progress-note' }, 'Vença para liberar a próxima. Para a máxima: todos os inimigos e caixas, chefe derrotado dentro do tempo-alvo.'),
+      el('header', { class: 'selection-header' }, this.button(t('← Voltar'), 'back', () => this.actions.menu()),
+        el('div', { class: 'selection-heading' }, el('h2', {}, t('Campanha · 20 fases')), el('p', {}, t('{wins}/20 vitórias · {perfect}/20 pontuações máximas', { wins: progress.completed.length, perfect: progress.perfect.length })))),
+      el('div', { class: 'collection-scroll' }, el('p', { class: 'progress-note' }, t('Vença para liberar a próxima. Para a máxima: todos os inimigos e caixas, chefe derrotado dentro do tempo-alvo.')),
         el('div', { class: 'campaign-grid' }, ...LEVEL_ORDER.map((level, i) => {
           const unlocked = isUnlocked(progress, level.id), perfect = progress.perfect.includes(level.id);
-          const play = this.button(unlocked ? 'Jogar fase' : `Vença a fase ${i}`, `level-${i + 1}`, () => this.actions.chooseLevel(level.id));
+          const play = this.button(unlocked ? t('Jogar fase') : t('Vença a fase {n}', { n: i }), `level-${i + 1}`, () => this.actions.chooseLevel(level.id));
           if (!unlocked) { play.disabled = true; play.dataset.locked = ''; }
           return el('article', { class: `card campaign-card theme-${level.theme ?? 'city'}${perfect ? ' perfect' : ''}`, 'data-level': level.id },
-            el('p', { class: 'stage-number' }, `FASE ${i + 1} · ${perfect ? '★ MÁXIMA' : progress.completed.includes(level.id) ? '✔ CONCLUÍDA' : unlocked ? 'LIBERADA' : 'BLOQUEADA'}`),
-            el('h2', {}, level.name), el('p', {}, `${level.spawns.length} inimigos · até ${level.tents?.maxDrops ?? 3} barracas`),
-            el('p', {}, `Melhor: ${progress.best[level.id] ?? 0} / ${maximumScore(level)}`),
-            el('p', {}, `Tempo-alvo: ${formatTime(level.parTime ?? 180)}`), play);
+            el('p', { class: 'stage-number' }, `${t('FASE {n}', { n: i + 1 })} · ${t(perfect ? '★ MÁXIMA' : progress.completed.includes(level.id) ? '✔ CONCLUÍDA' : unlocked ? 'LIBERADA' : 'BLOQUEADA')}`),
+            el('h2', {}, t(level.name)), el('p', {}, t('{enemies} inimigos · até {tents} barracas', { enemies: level.spawns.length, tents: level.tents?.maxDrops ?? 3 })),
+            el('p', {}, t('Melhor: {score} / {max}', { score: progress.best[level.id] ?? 0, max: maximumScore(level) })),
+            el('p', {}, t('Tempo-alvo: {time}', { time: formatTime(level.parTime ?? 180) })), play);
         }))));
   }
 
@@ -118,19 +125,19 @@ export class Screens {
     const previousScroll = this.root.querySelector('.roster-scroll')?.scrollTop;
     const character = getCharacter(selected);
     const cards = CHARACTERS.map((c) => {
-      const pick = this.button(c.id === selected ? '✔ Selecionado' : 'Selecionar', `pick-${c.id}`, () => this.actions.selectCharacter(c.id));
+      const pick = this.button(t(c.id === selected ? '✔ Selecionado' : 'Selecionar'), `pick-${c.id}`, () => this.actions.selectCharacter(c.id));
       pick.setAttribute('aria-pressed', String(c.id === selected));
       const image = portrait(c.id);
-      image.setAttribute('aria-label', `Retrato de ${c.name}`);
-      return el('div', { class: `card char${c.id === selected ? ' is-selected' : ''}` }, image, el('div', {}, el('h2', {}, c.name), el('p', { class: 'char-description' }, c.description), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
-        el('p', { class: 'char-stats' }, el('span', {}, `Vida ${c.maxHealth} · Dano ${c.damage}`), el('span', {}, `Vel. ${c.walkSpeed}/${c.runSpeed}`)), pick));
+      image.setAttribute('aria-label', t('Retrato de {name}', { name: c.name }));
+      return el('div', { class: `card char${c.id === selected ? ' is-selected' : ''}` }, image, el('div', {}, el('h2', {}, c.name), el('p', { class: 'char-description' }, t(c.description)), ...(c.catchphrase ? [el('p', { class: 'quote' }, `“${c.catchphrase}”`)] : []),
+        el('p', { class: 'char-stats' }, el('span', {}, t('Vida {hp} · Dano {damage}', { hp: c.maxHealth, damage: c.damage })), el('span', {}, t('Vel. {speed}', { speed: `${c.walkSpeed}/${c.runSpeed}` }))), pick));
     });
     this.show('select', true, 0,
-      el('header', { class: 'selection-header' }, this.button('← Voltar', 'back', () => this.actions.menu()),
-        el('div', { class: 'selection-heading' }, el('h2', { id: 'selection-title' }, 'Escolha seu personagem'), el('p', {}, `${CHARACTERS.length} personagens · Escolha e entre na ação`))),
+      el('header', { class: 'selection-header' }, this.button(t('← Voltar'), 'back', () => this.actions.menu()),
+        el('div', { class: 'selection-heading' }, el('h2', { id: 'selection-title' }, t('Escolha seu personagem')), el('p', {}, t('{n} personagens · Escolha e entre na ação', { n: CHARACTERS.length })))),
       el('div', { class: 'roster-scroll', role: 'region', 'aria-labelledby': 'selection-title' }, el('div', { class: 'roster' }, ...cards)),
-      el('footer', { class: 'selection-footer' }, el('div', { class: 'selection-details' }, el('p', { class: 'selection-summary', 'aria-live': 'polite' }, 'Selecionado: ', el('strong', {}, character.name)), el('p', { class: 'selection-description' }, character.description)),
-        this.button(`Jogar com ${character.name}`, 'play', () => this.actions.play())));
+      el('footer', { class: 'selection-footer' }, el('div', { class: 'selection-details' }, el('p', { class: 'selection-summary', 'aria-live': 'polite' }, t('Selecionado: '), el('strong', {}, character.name)), el('p', { class: 'selection-description' }, t(character.description))),
+        this.button(t('Jogar com {name}', { name: character.name }), 'play', () => this.actions.play())));
     const scroller = this.root.querySelector('.roster-scroll')!;
     if (previousScroll !== undefined) scroller.scrollTop = previousScroll;
     else this.root.querySelector('[aria-pressed=true]')?.closest('.char')?.scrollIntoView({ block: 'nearest' });
@@ -146,33 +153,33 @@ export class Screens {
     const subtitles: HTMLButtonElement = this.button('', 'subtitles', () => {
       settings.subtitles = !settings.subtitles; this.actions.changeSettings({ subtitles: settings.subtitles }); label();
     });
-    const label = () => { subtitles.textContent = `Balões de fala: ${settings.subtitles ? 'SIM' : 'NÃO'}`; };
+    const label = () => { subtitles.textContent = t('Balões de fala: {value}', { value: t(settings.subtitles ? 'SIM' : 'NÃO') }); };
     label();
     const style: HTMLButtonElement = this.button('', 'voice-style', () => {
       settings.funnyVoice = !settings.funnyVoice; this.actions.changeSettings({ funnyVoice: settings.funnyVoice }); styleLabel();
     });
-    const styleLabel = () => { style.textContent = `Voz: ${settings.funnyVoice ? 'FINA (engraçada)' : 'NORMAL'}`; };
+    const styleLabel = () => { style.textContent = t('Voz: {style}', { style: t(settings.funnyVoice ? 'FINA (engraçada)' : 'NORMAL') }); };
     styleLabel();
-    this.show('settings', true, 0, el('h2', {}, 'Configurações'),
-      el('div', { class: 'card' }, slider('Música', 'music'), slider('Efeitos', 'sfx'), slider('Vozes', 'voice'), el('p', {}, `Dificuldade: ${DIFFICULTIES.normal.label}`)),
-      el('div', { class: 'menu' }, style, subtitles, this.button('Voltar', 'back', () => this.actions.menu())));
+    this.show('settings', true, 0, el('h2', {}, t('Configurações')), this.languagePicker('language'),
+      el('div', { class: 'card' }, slider(t('Música'), 'music'), slider(t('Efeitos'), 'sfx'), slider(t('Vozes'), 'voice'), el('p', {}, t('Dificuldade: {name}', { name: t('Normal') }))),
+      el('div', { class: 'menu' }, style, subtitles, this.button(t('Voltar'), 'back', () => this.actions.menu())));
   }
 
   controls(): void {
-    const row = (a: string, k: string, t: string) => el('tr', {}, el('td', {}, a), el('td', {}, k), el('td', {}, t));
-    this.show('controls', true, 0, el('h2', {}, 'Controles'),
+    const row = (a: string, k: string, touch: string) => el('tr', {}, el('td', {}, t(a)), el('td', {}, t(k)), el('td', {}, t(touch)));
+    this.show('controls', true, 0, el('h2', {}, t('Controles')),
       el('div', { class: 'card' }, el('table', {}, row('Ação', 'Teclado', 'Toque'), row('Mover', 'A/D ◀ ▶', '◀ ▶'), row('Correr', 'Shift', 'toque 2x'),
         row('Pular', 'W ▲', 'PULO'), row('Agachar', 'S ▼', '▼'), row('Atirar', 'Espaço', 'FOGO'), row('Barraca: entrar/sair', 'E', 'ENTRAR / SAIR'), row('Pausar', 'ESC', 'II'), row('Descer', 'S + W', '▼ + PULO'))),
-      el('p', {}, 'Tiro rosa baixo: pule. Tiro alto: agache.'),
-      el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+      el('p', {}, t('Tiro rosa baixo: pule. Tiro alto: agache.')),
+      el('div', { class: 'menu' }, this.button(t('Voltar'), 'back', () => this.actions.menu())));
   }
 
   /** Formulário do nome usado no ranking. */
   private nameForm(current: string, label: string): HTMLFormElement {
-    const input = el('input', { type: 'text', id: 'player-name', maxlength: '16', placeholder: 'Seu nome', autocomplete: 'nickname', enterkeyhint: 'done', spellcheck: 'false' });
+    const input = el('input', { type: 'text', id: 'player-name', maxlength: '16', placeholder: t('Seu nome'), autocomplete: 'nickname', enterkeyhint: 'done', spellcheck: 'false' });
     input.value = current;
     const save = el('button', { type: 'submit', 'data-action': 'save-name' }, label);
-    const form = el('form', { class: 'name-form' }, el('label', { for: 'player-name' }, 'Nome no ranking'), el('div', {}, input, save));
+    const form = el('form', { class: 'name-form' }, el('label', { for: 'player-name' }, t('Nome no ranking')), el('div', {}, input, save));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = cleanName(input.value);
@@ -184,10 +191,10 @@ export class Screens {
   }
 
   ranking(name: string): void {
-    const hint = name ? `Jogando como ${name}. Partidas com pontos entram sozinhas.` : 'Salve seu nome e jogue: partidas com pontos entram no ranking.';
-    this.show('ranking', true, 0, el('h2', {}, 'Ranking'), this.nameForm(name, 'Salvar'), el('p', { class: 'hint', 'data-name-hint': '' }, hint),
-      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, 'Carregando...')),
-      el('div', { class: 'menu' }, this.button('Voltar', 'back', () => this.actions.menu())));
+    const hint = name ? t('Jogando como {name}. Partidas com pontos entram sozinhas.', { name }) : t('Salve seu nome e jogue: partidas com pontos entram no ranking.');
+    this.show('ranking', true, 0, el('h2', {}, t('Ranking')), this.nameForm(name, t('Salvar')), el('p', { class: 'hint', 'data-name-hint': '' }, hint),
+      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, t('Carregando...'))),
+      el('div', { class: 'menu' }, this.button(t('Voltar'), 'back', () => this.actions.menu())));
   }
 
   /** Preenche a área do ranking da tela atual com a lista (ou uma mensagem). */
@@ -197,21 +204,21 @@ export class Screens {
     if (typeof data === 'string') { area.replaceChildren(el('p', {}, data)); return; }
     const rows = data.top.map((r, i) => {
       const mine = data.position === i + 1 || (data.position === undefined && !!me && r.name === me);
-      return el('tr', mine ? { class: 'mine' } : {}, el('td', {}, `${i + 1}º`), el('td', {}, `${r.won ? '🏆 ' : ''}${r.name}`),
+      return el('tr', mine ? { class: 'mine' } : {}, el('td', {}, `#${i + 1}`), el('td', {}, `${r.won ? '🏆 ' : ''}${r.name}`),
         el('td', {}, getCharacter(r.character).name), el('td', {}, String(r.score)), el('td', {}, formatTime(r.time)));
     });
-    const note = data.position ? `Você ficou em ${data.position}º lugar!` : data.position === null ? 'Dessa vez não entrou no ranking.' : '';
+    const note = data.position ? t('Você ficou em {n}º lugar!', { n: data.position }) : data.position === null ? t('Dessa vez não entrou no ranking.') : '';
     area.replaceChildren(
       ...(note ? [el('p', { class: 'note' }, note)] : []),
-      rows.length ? el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Nome'), el('th', {}, 'Personagem'), el('th', {}, 'Pontos'), el('th', {}, 'Tempo')), ...rows)
-        : el('p', {}, 'Ninguém no ranking ainda. Seja o primeiro!'));
+      rows.length ? el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, t('Nome')), el('th', {}, t('Personagem')), el('th', {}, t('Pontos')), el('th', {}, t('Tempo'))), ...rows)
+        : el('p', {}, t('Ninguém no ranking ainda. Seja o primeiro!')));
   }
 
   pause(): void {
-    this.show('pause', false, 0, el('h2', {}, 'Pausa'), el('div', { class: 'menu' },
-      this.button('Continuar', 'resume', () => this.actions.resume()),
-      this.button('Reiniciar fase', 'restart', () => this.actions.restart()),
-      this.button('Voltar ao menu', 'menu', () => this.actions.menu())));
+    this.show('pause', false, 0, el('h2', {}, t('Pausa')), el('div', { class: 'menu' },
+      this.button(t('Continuar'), 'resume', () => this.actions.resume()),
+      this.button(t('Reiniciar fase'), 'restart', () => this.actions.restart()),
+      this.button(t('Voltar ao menu'), 'menu', () => this.actions.menu())));
   }
 
   /** Fim de partida. Sem nome salvo, mostra o formulário para entrar no ranking. */
@@ -220,13 +227,13 @@ export class Screens {
     const row = (a: string, b: string) => el('tr', {}, el('td', {}, a), el('td', {}, b));
     const level = LEVELS[state.levelId]!;
     const next = LEVEL_ORDER[LEVEL_ORDER.indexOf(level) + 1];
-    const rows = [row('Pontuação / máxima', `${state.score} / ${maximumScore(level, state.difficulty)}`)];
-    if (won) rows.push(row('Inimigos derrotados', String(state.kills)), row('Tempo', formatTime(state.time)));
-    this.show(won ? 'victory' : 'defeat', false, 700, el('h2', {}, won ? 'VITÓRIA!' : 'VOCÊ CAIU'), el('div', { class: 'card' }, el('table', {}, ...rows)),
+    const rows = [row(t('Pontuação / máxima'), `${state.score} / ${maximumScore(level, state.difficulty)}`)];
+    if (won) rows.push(row(t('Inimigos derrotados'), String(state.kills)), row(t('Tempo'), formatTime(state.time)));
+    this.show(won ? 'victory' : 'defeat', false, 700, el('h2', {}, t(won ? 'VITÓRIA!' : 'VOCÊ CAIU')), el('div', { class: 'card' }, el('table', {}, ...rows)),
       this.rankPanel(progress, reward),
-      el('div', { class: 'menu' }, ...(won && next ? [this.button('Próxima fase →', 'next-level', () => this.actions.nextLevel())] : []), this.restartButton(won), this.button('Voltar ao menu', 'menu', () => this.actions.menu())),
-      ...(playerName ? [] : [this.nameForm('', 'Entrar no ranking')]),
-      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, playerName ? 'Enviando para o ranking...' : 'Diga seu nome para salvar esta partida no ranking.')));
+      el('div', { class: 'menu' }, ...(won && next ? [this.button(t('Próxima fase →'), 'next-level', () => this.actions.nextLevel())] : []), this.restartButton(won), this.button(t('Voltar ao menu'), 'menu', () => this.actions.menu())),
+      ...(playerName ? [] : [this.nameForm('', t('Entrar no ranking'))]),
+      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, t(playerName ? 'Enviando para o ranking...' : 'Diga seu nome para salvar esta partida no ranking.'))));
   }
 
   /** Mostra o nome como salvo (some o formulário). */
@@ -235,12 +242,12 @@ export class Screens {
     if (this.current === 'ranking') {
       this.root.querySelector<HTMLInputElement>('#player-name')!.value = name;
       const hint = this.root.querySelector('[data-name-hint]');
-      if (hint) hint.textContent = `✔ Nome salvo: ${name}. Agora jogue e faça pontos para aparecer aqui.`;
+      if (hint) hint.textContent = t('✔ Nome salvo: {name}. Agora jogue e faça pontos para aparecer aqui.', { name });
     } else form?.remove();
   }
 
   private restartButton(won: boolean): HTMLButtonElement {
-    const b = this.button(won ? 'Jogar novamente' : 'Tentar novamente', 'restart', () => this.actions.restart());
+    const b = this.button(t(won ? 'Jogar novamente' : 'Tentar novamente'), 'restart', () => this.actions.restart());
     b.dataset.focus = '';
     return b;
   }

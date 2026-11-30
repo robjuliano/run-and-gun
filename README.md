@@ -26,6 +26,13 @@ Para os testes no navegador, instale o Chromium com `npx playwright install chro
 
 Observação: não há `package-lock.json`; o primeiro `npm install` o cria (faça commit dele).
 
+## Idiomas
+O jogo oferece **Português, English e Español**. Escolha o idioma no menu principal ou em **Configurações → Idioma**.
+A escolha é aplicada na hora e fica salva no navegador, sem alterar XP, fases, personagens ou pontuações.
+Menus, controles de toque, avisos, HUD, nomes das fases, descrições e progresso são traduzidos. Os nomes dos
+personagens e seus bordões originais são preservados. Falas genéricas e o aviso da barraca usam a voz do aparelho
+no idioma selecionado quando disponível; os bordões mantêm suas gravações e idiomas próprios.
+
 ## Controles
 | Ação | Teclado | Toque |
 |---|---|---|
