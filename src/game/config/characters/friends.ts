@@ -51,6 +51,6 @@ export const JULIO = defineCharacter({
 });
 
 export const SEJONES = defineCharacter({
-  id: 'sejones', name: 'Sejones', catchphrase: 'Berinjela é LIFE!', description: 'Boné para trás, regata e barba de respeito.',
+  id: 'sejones', name: 'Serjones', catchphrase: 'Berinjela é LIFE!', description: 'Boné para trás, regata e barba de respeito.',
   look: { ...DARK, skin: '#b88868', hair: '#252124', hairStyle: 'short', shirt: '#39363c', accent: '#b7b3b1', emblem: '#18161c', wide: true, cap: { color: '#232126', brim: '#141217', backward: true }, glasses: 'clear', glassesFrame: '#151318', beard: { color: '#30292a', tip: '#746c69', length: 6 } },
 });

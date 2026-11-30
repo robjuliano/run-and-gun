@@ -55,9 +55,9 @@ test('inicializa e navega pelos menus', async () => {
   await page.context().close();
 });
 
-test('Julio e Sejones: retratos, bordões, seleção persistida e partida', async () => {
+test('Julio e Serjones: retratos, bordões, seleção persistida e partida', async () => {
   const page = await open();
-  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Sejones', 'Berinjela é LIFE!']]) {
+  for (const [id, name, phrase] of [['julio', 'Julio', 'Rank UP!'], ['sejones', 'Serjones', 'Berinjela é LIFE!']]) {
     await click(page, 'select'); await screen(page, 'select');
     const card = page.locator('.char').filter({ has: page.locator(`[data-action="pick-${id}"]`) });
     assert.ok((await card.textContent())?.includes(name!));

@@ -19,7 +19,7 @@ Descrições e atributos são **provisórios**.
 | Babu | `babu` | IA pra mim é lixo! |
 | Borges | `borges` | Assa Fada! |
 | Julio | `julio` | Rank UP! |
-| Sejones | `sejones` | Berinjela é LIFE! |
+| Serjones | `sejones` | Berinjela é LIFE! |
 
 O campo `catchphrase` vira a fala de seleção (`select-1`), início (`level-start-1`) e vitória (`victory-1`)
 e a primeira fala de inimigo derrotado (`enemy-defeated-1`). As demais falas são provisórias. O visual foi desenhado a partir das fotos
@@ -40,7 +40,7 @@ export const NOVO = defineCharacter({
 Inclua em `CHARACTERS` (`config/characters/index.ts`) e rode `npm test`, que valida a configuração.
 Nenhuma lógica central precisa mudar.
 
-As cores do sprite do Sejones foram escolhidas a partir da foto em preto e branco.
+As cores do sprite do Serjones foram escolhidas a partir da foto em preto e branco.
 
 `look` aceita `cap` (`backward: true` para boné para trás), `beard` (`length` de 0 a 8, `tip` para pontas grisalhas), `glasses` (`clear`/`dark`), `glassesFrame` (cor da armação),
 `vest`, `sleeves`, `emblem`, `headband` e `wide`.
