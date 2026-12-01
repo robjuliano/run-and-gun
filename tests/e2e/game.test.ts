@@ -55,6 +55,19 @@ async function finishRankingRun(page: Page): Promise<void> {
   }, { score: rules.maxScore, melee: rules.melee, ranged: rules.ranged });
 }
 
+async function finishAirBoss(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state; s.time = 29.99; s.invulnerable = 10; s.targets = []; s.bullets = [];
+  });
+  await page.waitForFunction(() => window.__game!.flight!.state.boss?.mode === 'fighting');
+  assert.equal(await page.evaluate(() => window.__game!.scene), 'flight', 'chegar ao chefe não libera o pouso');
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state, boss = s.boss!; boss.hp = 2;
+    s.bullets.push({ x: boss.x, y: boss.y + 15, vx: 0, vy: -320, hostile: false, power: 3 });
+  });
+  await screen(page, 'flight-victory');
+}
+
 test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalhes em PT EN ES', async () => {
   const page = await open();
   await click(page, 'ranking'); await screen(page, 'ranking');
@@ -300,8 +313,7 @@ test('campanha e níveis: bloqueios, próxima fase, máxima, XP e persistência'
   const flightTime = await page.evaluate(() => window.__game!.flight!.state.time);
   await page.waitForTimeout(100); assert.equal(await page.evaluate(() => window.__game!.flight!.state.time), flightTime);
   await click(page, 'resume');
-  await page.evaluate(() => { window.__game!.flight!.state.time = 29.99; window.__game!.flight!.state.invulnerable = 1; });
-  await screen(page, 'flight-victory');
+  await finishAirBoss(page);
   assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
   await click(page, 'land-flight'); assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
   await page.keyboard.press('Escape'); await click(page, 'restart');
@@ -364,6 +376,15 @@ test('missão aérea: derrota, nova tentativa, toque, pausa e pouso sem duplicar
   await page.locator('#pause-btn').click(); await screen(page, 'pause');
   await click(page, 'restart'); await page.waitForFunction(() => window.__game!.scene === 'flight');
   assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
+  for (let level = 1; level <= 3; level++) {
+    await page.evaluate(() => { const s = window.__game!.flight!.state; s.pickups.push({ x: s.x, y: s.y, phase: 0 }); });
+    await page.waitForFunction((level) => window.__game!.flight!.state.weaponLevel === level, level);
+  }
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.collected), 3);
+  await page.locator('[data-btn="fire"]').dispatchEvent('pointerdown', { pointerId: 10, pointerType: 'touch' });
+  await page.waitForTimeout(100);
+  await page.locator('[data-btn="fire"]').dispatchEvent('pointerup', { pointerId: 10, pointerType: 'touch' });
+  assert.ok(await page.evaluate(() => window.__game!.flight!.state.bullets.some((b) => b.power === 3)));
   await page.evaluate(() => {
     const s = window.__game!.flight!.state; s.health = 1;
     s.targets.push({ x: s.x, y: s.y, hp: 2, kind: 'plane', phase: 0, fired: true });
@@ -372,17 +393,61 @@ test('missão aérea: derrota, nova tentativa, toque, pausa e pouso sem duplicar
   assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
   await click(page, 'retry-flight'); await page.waitForFunction(() => window.__game!.scene === 'flight');
   assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.weaponLevel), 0);
   await page.evaluate(() => {
     const s = window.__game!.flight!.state; s.time = 10; s.spawnAt = 50;
+    s.pickups.push({ x: 265, y: 145, phase: 0 });
     s.targets.push({ x: 200, y: 60, hp: 2, kind: 'plane', phase: 0, fired: true }, { x: 300, y: 90, hp: 2, kind: 'eggplant', phase: 0, fired: true });
   });
   await shot(page, 'voo-mobile-combate');
-  await page.evaluate(() => { window.__game!.flight!.state.time = 29.99; window.__game!.flight!.state.invulnerable = 1; });
-  await screen(page, 'flight-victory'); await click(page, 'land-flight');
+  await finishAirBoss(page); await click(page, 'land-flight');
   assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
   assert.equal(await page.evaluate(() => window.__game!.flight), null);
   assert.equal(await page.locator('[data-btn="jump"]').getAttribute('aria-label'), 'Jump');
   assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+  await page.context().close();
+});
+
+test('missão aérea: visual do chefe e BALM; GlueHair nas fachadas e instalações industriais', async () => {
+  const page = await open();
+  await page.addInitScript(`
+    window.__brandDraws = 0;
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      if (args[0] instanceof HTMLImageElement && args[0].src.includes('branding/gluehair.png')) window.__brandDraws++;
+      return draw.apply(this, args);
+    };
+  `);
+  await page.reload(); await page.waitForSelector('body[data-ready]');
+  const manifest = await (await page.request.get(base.split('?')[0] + 'assets/manifest.json')).json();
+  assert.ok(manifest.files.includes('assets/branding/gluehair.png'));
+  const logo = await page.request.get(base.split('?')[0] + 'assets/branding/gluehair.png'); assert.equal(logo.status(), 200);
+  await click(page, 'play'); await page.waitForTimeout(120); await shot(page, 'gluehair-cidade');
+  assert.ok(await page.evaluate('window.__brandDraws > 0'));
+  await page.evaluate(() => {
+    window.__game!.progression.data.completed = ['level-1', 'level-2', 'level-3']; window.__game!.start('level-4');
+  });
+  await page.evaluate('window.__brandDraws = 0'); await page.waitForTimeout(100);
+  assert.equal(await page.evaluate('window.__brandDraws'), 0, 'a entrada das docas pode ficar sem propaganda');
+  await page.evaluate(() => { const g = window.__game!; g.sim!.state.players[0]!.x = 800; g.renderer.cameraX = 560; });
+  await page.waitForTimeout(100);
+  assert.ok(await page.evaluate('window.__brandDraws > 0')); await shot(page, 'gluehair-docas');
+  await page.evaluate(() => window.__game!.start('level-2'));
+  await page.evaluate('window.__brandDraws = 0'); await page.waitForTimeout(100);
+  assert.equal(await page.evaluate('window.__brandDraws'), 0, 'não coloca placas nas árvores');
+  await page.evaluate(() => window.__game!.start('level-1'));
+  await finishRankingRun(page); await screen(page, 'victory'); await click(page, 'next-level'); await click(page, 'launch-flight');
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state; s.time = 29.99; s.invulnerable = 20; s.weaponLevel = 3; s.collected = 3; s.targets = []; s.bullets = [];
+  });
+  await page.waitForFunction(() => window.__game!.flight!.state.boss?.mode === 'fighting');
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state; s.x = s.boss!.x; s.pickups.push({ x: 160, y: 174, phase: 0 });
+  });
+  await page.keyboard.down('Space'); await page.waitForTimeout(450); await page.keyboard.up('Space');
+  await page.evaluate(() => { const s = window.__game!.flight!.state, b = s.boss!; s.invulnerable = 0; b.hitFlash = 0; b.timer = 0.4; b.aimX = 260; b.aimY = 220; });
+  await shot(page, 'voo-chefe-plasma-balm');
+  assert.ok(await page.evaluate(() => window.__game!.flight!.state.boss!.hp < window.__game!.flight!.state.boss!.maxHp));
   await page.context().close();
 });
 

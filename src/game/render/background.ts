@@ -3,6 +3,7 @@ import type { LevelConfig } from '../config/levels';
 import type { AssetStore } from './assets';
 import { makeCanvas } from './sprites';
 import { nextRandom } from '../utils/rng';
+import { drawBrandSign, hasBrandSign } from './branding';
 
 interface Layer { image: CanvasImageSource; width: number; factor: number }
 const THEMES = [
@@ -14,8 +15,10 @@ const THEMES = [
 /** Parallax em camadas; o céu muda de cor conforme a fase avança. PNGs em backgrounds/ substituem. */
 export class Background {
   private layers: Layer[];
+  private logo?: CanvasImageSource;
 
   constructor(assets: AssetStore) {
+    this.logo = assets.image('assets/branding/gluehair.png');
     const specs = [
       { file: 'far', factor: 0.15, color: '#5b5f8e', win: '#9aa0c8', min: 50, max: 130, base: 230 },
       { file: 'mid', factor: 0.35, color: '#3d3557', win: '#ffd27a', min: 35, max: 100, base: 232 },
@@ -27,6 +30,7 @@ export class Background {
       const width = 960;
       const [canvas, g] = makeCanvas(width, VIEW.height);
       const rng = { seed: 77 + index };
+      const signLocations: { x: number; y: number }[] = [];
       for (let x = 0; x < width; ) {
         const w = Math.min(width - x, 34 + Math.floor(nextRandom(rng) * 50));
         const h = s.min + Math.floor(nextRandom(rng) * (s.max - s.min));
@@ -35,7 +39,13 @@ export class Background {
         g.fillStyle = s.win;
         for (let wy = s.base - h + 6; wy < s.base - 8; wy += 12)
           for (let wx = x + 5; wx < x + w - 9; wx += 10) if (nextRandom(rng) < 0.45) g.fillRect(wx, wy, 4, 5);
+        if (index === 2 && w >= 42 && h >= 40) signLocations.push({ x: x + Math.floor((w - 30) / 2), y: s.base - h + 5 });
         x += w;
+      }
+      // Apenas uma fachada no painel inteiro: nunca uma placa por prédio.
+      if (signLocations.length) {
+        const sign = signLocations[Math.floor(nextRandom({ seed: 1701 }) * signLocations.length)]!;
+        drawBrandSign(g, this.logo, sign.x, sign.y, 30);
       }
       return { image: canvas, width, factor: s.factor };
     });
@@ -86,6 +96,7 @@ export class Background {
           if (!layer) { g.fillRect(x + 20, 52, 5, 178); g.fillRect(x + 10, 52, 105, 5); g.fillRect(x + 95, 57, 2, 60); }
           g.fillStyle = layer ? '#406779' : '#304959'; g.fillRect(x, 180 + layer * 12, 120, 50);
           g.fillStyle = '#628696'; for (let rib = 8; rib < 115; rib += 12) g.fillRect(x + rib, 184 + layer * 12, 2, 42);
+          if (layer && hasBrandSign(Math.round((x + cameraX * factor) / spacing))) drawBrandSign(g, this.logo, Math.round(x + 43), 195, 30);
         }
       }
     }

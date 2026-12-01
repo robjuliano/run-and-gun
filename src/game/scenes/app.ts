@@ -251,7 +251,9 @@ export class App {
       this.accumulator = Math.min(this.accumulator + seconds, FIXED_STEP * 5 * this.speed);
       while (this.accumulator >= FIXED_STEP && this.scene === 'flight') {
         this.accumulator -= FIXED_STEP;
+        const hadBoss = !!this.flight.state.boss;
         for (const sound of this.flight.step(this.input.sample(), FIXED_STEP)) this.audio.sfx(sound);
+        if (!hadBoss && this.flight.state.boss) { this.audio.playMusic('boss'); this.audio.voice('bossEncounter'); }
         if (this.flight.state.status !== 'playing') {
           this.audio.playMusic(null); this.setScene('flight-result');
           this.screens.flightResult(this.flight.state, LEVELS[this.flight.destination]!.name);
@@ -279,7 +281,7 @@ export class App {
     const delta = this.last ? Math.min(0.1, (time - this.last) / 1000) : 0;
     this.last = time;
     this.advance(delta * this.speed);
-    if (this.flight) drawFlight(this.dom.canvas, this.flight, getCharacter(this.settings.characterId).name);
+    if (this.flight) drawFlight(this.dom.canvas, this.flight, getCharacter(this.settings.characterId).name, this.assets.image('assets/branding/gluehair.png'));
     else if (this.sim) {
       const local = this.sim.state.players.find((p) => p.id === LOCAL_PLAYER)!;
       const interact = this.dom.touch.querySelector<HTMLButtonElement>('[data-btn="interact"]')!;

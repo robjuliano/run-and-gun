@@ -317,18 +317,21 @@ export class Screens {
   flightIntro(route: number, destination: string): void {
     this.show('flight-intro', false, 0, el('h2', {}, t('MISSÃO AÉREA')),
       el('div', { class: 'card flight-brief' }, el('p', { class: 'note' }, t('Rota {n} · Destino: {name}', { n: route, name: t(destination) })),
-        el('p', {}, t('Pilote, atire e sobreviva por {n} segundos.', { n: FLIGHT.duration })),
-        el('p', {}, t('WASD ou setas para pilotar · Espaço para atirar')),
-        el('p', {}, t('No celular, use ▲ e ▼ para subir e descer, ◀ e ▶ para os lados e FOGO para atirar.')),
+        el('p', {}, t('Pilote, atire e enfrente as ondas por {n} segundos. Depois, derrote o chefe para pousar.', { n: FLIGHT.duration })),
         el('p', { class: 'progress-note' }, t('Você tem 3 vidas. Tiros e colisões causam dano.')),
-        el('p', { class: 'progress-note' }, t('A missão aérea tem pontuação própria e não altera o XP nem as fases perfeitas.'))),
+        el('p', { class: 'progress-note' }, t('Colete BALM: tiro triplo, rajada em leque e tempestade de plasma.')),
+        el('details', { class: 'flight-controls' }, el('summary', {}, t('Como pilotar')),
+          el('p', {}, t('WASD ou setas para pilotar · Espaço para atirar')),
+          el('p', {}, t('No celular, use ▲ e ▼ para subir e descer, ◀ e ▶ para os lados e FOGO para atirar.')),
+          el('p', { class: 'progress-note' }, t('A missão aérea tem pontuação própria e não altera o XP nem as fases perfeitas.')))),
       el('div', { class: 'menu' }, this.button(t('Decolar'), 'launch-flight', () => this.actions.launchFlight()), this.button(t('Voltar ao menu'), 'menu', () => this.actions.menu())));
   }
 
   flightResult(state: FlightState, destination: string): void {
     const won = state.status === 'victory';
-    this.show(won ? 'flight-victory' : 'flight-defeat', false, 0, el('h2', {}, t(won ? 'DESTINO ALCANÇADO!' : 'AVIÃO ABATIDO')),
+    this.show(won ? 'flight-victory' : 'flight-defeat', false, 0, el('h2', {}, t(won ? 'CHEFE DERROTADO!' : 'AVIÃO ABATIDO')),
       el('div', { class: 'card flight-brief' }, el('p', {}, `${t('Pontos')}: ${state.score}`), el('p', {}, `${t('Inimigos derrotados')}: ${state.kills}`),
+        el('p', {}, `${t('Tiro')}: ${state.weaponLevel}/3 · ${t('Bônus coletados')}: ${state.collected}`),
         el('p', {}, t(won ? 'Prepare-se para desembarcar em {name}.' : 'Tente novamente. Sua vitória na fase anterior está salva.', { name: t(destination) }))),
       el('div', { class: 'menu' }, this.button(t(won ? 'Pousar e continuar →' : 'Tentar novamente'), won ? 'land-flight' : 'retry-flight', () => won ? this.actions.landFlight() : this.actions.launchFlight()),
         this.button(t('Voltar ao menu'), 'menu', () => this.actions.menu())));

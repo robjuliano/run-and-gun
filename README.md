@@ -94,13 +94,25 @@ Depois de vencer uma fase, **Próxima fase** leva a uma missão aérea antes do 
 as 20 fases. O avião é visto de cima, com tiros para o topo, inimigos e berinjelas entrando pela parte superior,
 cenário com rolagem vertical e cinco paletas. As rotas finais têm mais inimigos e maior velocidade.
 
-Sobreviva por 30 segundos com 3 vidas. Use WASD/setas para voar e Espaço para atirar; no celular, ▲/▼ e ◀/▶
+Enfrente as ondas por 30 segundos com 3 vidas e depois derrote a **Fortaleza Aérea**: só a destruição do chefe
+libera o pouso. Ele tem barra de vida, entrada protegida, ataques anunciados, rajadas direcionadas e em leque,
+e fica mais agressivo com metade da vida. Use WASD/setas para voar e Espaço para atirar; no celular, ▲/▼ e ◀/▶
 movem o avião e FOGO dispara. ESC ou o botão de pausa interrompem a missão. Se for abatido, tente novamente
 sem perder a vitória terrestre. Ao vencer, **Pousar e continuar** inicia a próxima fase com vida normal.
 
-O voo tem pontuação própria: 100 por avião e 150 por berinjela destruída. Essa pontuação aparece no resultado
+Frascos de **BALM Leave-in**, desenhados em pixel art com corpo âmbar, rótulo preto, faixas rosas e válvula,
+descem pelo cenário. Cada coleta sobe um nível do tiro: **triplo → leque de cinco tiros → plasma com dano dobrado**.
+A cadência aumenta a cada nível. As melhorias permanecem após dano, chegam no máximo a 3 e reiniciam em uma
+nova tentativa. Frascos continuam aparecendo enquanto o nível máximo não foi alcançado, inclusive durante o chefe.
+
+O voo tem pontuação própria: 100 por avião, 150 por berinjela, 100 por frasco e 2.000 por chefe destruído. Essa pontuação aparece no resultado
 da missão, sem adicionar XP ou alterar ranking, máximas e conquistas das 20 fases terrestres. A última fase
 encerra a campanha sem uma nova missão aérea. Mapas já liberados continuam acessíveis pelo menu Campanha.
+
+A logo original **GlueHair** aparece em placas nas fachadas urbanas, nos galpões das docas e nos telhados das
+instalações industriais vistas do avião. As placas são raras, espaçadas e têm posições sorteadas de forma estável,
+sem aparecer em toda fachada ou mudar de lugar entre quadros. Os cenários naturais permanecem sem placas. A imagem fica em
+`public/assets/branding/gluehair.png`, incluída automaticamente no manifesto e no HTML único.
 
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
