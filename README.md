@@ -108,6 +108,8 @@ no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas.
 
 - **Geral (tela inicial):** melhores pontuações de todas as fases e dificuldades, incluindo registros antigos.
   Nenhum filtro é aplicado ao abrir. Cada marca recente identifica sua fase e dificuldade; o histórico é sinalizado.
+  Cada jogador mostra seu nível atual e XP acumulado. O título BEARD OF MAYHEM aparece ao completar as 20 fases
+  perfeitas em uma mesma dificuldade. Registros antigos sem XP mostram **Nível não registrado**, sem estimar pelo nome ou pontos.
 - **Por fase:** as 10 melhores marcas, uma por jogador, com filtros opcionais de fase e dificuldade, recolhidos
   até o jogador abrir **Filtros**. A ordem considera
   pontos, vitória e menor tempo. Sua posição também aparece quando estiver fora das dez primeiras.

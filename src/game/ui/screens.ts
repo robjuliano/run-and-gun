@@ -235,7 +235,7 @@ export class Screens {
     area.replaceChildren(...(mine ? [mine] : []), ...(note ? [el('p', { class: 'note' }, note)] : []),
       ...(data.levelId === 'legacy' ? [el('p', { class: 'progress-note' }, t('Registros antigos não possuem fase nem estatísticas e não entram na campanha.'))] : []),
       ...(data.submitted ? [el('p', { class: 'note' }, t(data.duplicate ? 'Partida já registrada. O XP não foi duplicado.' : data.improved ? 'Novo melhor resultado nesta fase!' : 'Partida registrada. Seu melhor resultado foi mantido.'))] : []),
-      ...(data.submitted && !data.top.some((r) => r.runId === data.submitted!.runId) ? [this.matchRecord({ ...data.submitted, at: data.submitted.at ?? '' }, undefined, true)] : []),
+      ...(data.submitted && !data.top.some((r) => r.runId === data.submitted!.runId) ? [this.matchRecord({ ...data.submitted, at: data.submitted.at ?? '', rank: me?.rank, totalXp: me?.xp }, undefined, true)] : []),
       ...(rows.length ? rows : [el('p', {}, t('Ninguém no ranking ainda. Seja o primeiro!'))]));
   }
 
@@ -253,7 +253,10 @@ export class Screens {
     const percentage = run.maxScore ? new Intl.NumberFormat(languageLocale(), { maximumFractionDigits: 1 }).format(run.score / run.maxScore * 100) + '%' : '—';
     const record = el('details', { class: `ranking-record${mine ? ' mine' : ''}`, 'data-ranking-run': run.runId ?? 'legacy' },
       el('summary', { class: 'ranking-row stage-row' }, el('span', { class: 'ranking-position' }, position ? `#${position}` : '↳'),
-        el('span', {}, el('strong', {}, `${run.name}${mine ? ' · ' + t('Você') : ''}`), ...(run.rank ? [el('small', {}, `${t(run.rank)} · ${run.totalXp} XP`)] : []), ...(general ? [el('small', {}, run.levelId && LEVELS[run.levelId] ? `${t(LEVELS[run.levelId]!.name)} · ${t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[run.difficulty ?? 'normal'])}` : t('Registros antigos'))] : [])),
+        el('span', {}, el('strong', {}, `${run.name}${mine ? ' · ' + t('Você') : ''}`),
+          el('span', { class: `ranking-rank${run.rank ? '' : ' unknown'}`, 'data-player-level': run.rank ?? 'unknown' }, run.rank ? `${t('Nível')}: ${t(run.rank)}` : t('Nível não registrado')),
+          ...(run.totalXp !== undefined ? [el('small', {}, `${run.totalXp} XP`)] : []),
+          ...(general ? [el('small', {}, run.levelId && LEVELS[run.levelId] ? `${t(LEVELS[run.levelId]!.name)} · ${t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[run.difficulty ?? 'normal'])}` : t('Registros antigos'))] : [])),
         this.rankingField('Personagem', character), this.rankingField('Pontos', String(run.score)), this.rankingField('Máxima', percentage), this.rankingField('Tempo', formatTime(run.time)),
         el('span', { class: 'ranking-status', 'aria-label': t(run.perfect ? 'Pontuação máxima' : run.won ? 'Vitória' : 'Derrota') }, run.perfect ? '★' : run.won ? '🏆' : '—'), el('span', { class: 'ranking-expand' }, t('Detalhes'))), this.matchDetails(run));
     return record;
@@ -263,6 +266,8 @@ export class Screens {
     const level = run.levelId ? LEVELS[run.levelId] : undefined;
     const date = run.at && Number.isFinite(Date.parse(run.at)) ? new Intl.DateTimeFormat(languageLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(run.at)) : t('Não informado');
     const pairs: [string, string][] = [['Resultado', t(run.won ? 'Vitória' : 'Derrota')], ['Data e hora', date], ['Personagem', CHARACTERS.find((c) => c.id === run.character)?.name ?? run.character]];
+    pairs.push(['Nível', run.rank ? t(run.rank) : t('Nível não registrado')]);
+    if (run.totalXp !== undefined) pairs.push(['XP total', String(run.totalXp)]);
     if (run.schema === 2 && level && run.stats) {
       const s = run.stats, enemies = activeSpawns(level, run.difficulty ?? 'normal').length;
       pairs.push(['Fase', `${LEVEL_ORDER.indexOf(level) + 1}. ${t(level.name)}`], ['Dificuldade', t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[run.difficulty ?? 'normal'])],

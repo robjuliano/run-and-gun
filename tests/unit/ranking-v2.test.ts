@@ -107,6 +107,38 @@ test('ranking v2: migra histórico antigo com backup e não inventa fase, XP ou 
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
+test('ranking geral: todos os níveis por XP e BEARD OF MAYHEM em qualquer dificuldade, sem misturar conquistas', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ranking-general-ranks-'));
+  try {
+    const at = '2026-12-01T12:00:00.000Z', entry = checked();
+    const profiles = Object.fromEntries(catalog.ranks.filter((r) => r.xp !== null).map((rank, i) => [randomUUID(), {
+      id: `player-${i}`, name: rank.name, xp: rank.xp!, at, seen: {}, levels: { 'level-1:normal': { ...entry, at } },
+    }]));
+    const file = join(dir, 'ranking.json'); await writeFile(file, JSON.stringify({ version: 2, legacy: [], profiles }));
+    const rows = (await new Ranking(file, catalog).snapshot({ view: 'all' })).top;
+    for (const rank of catalog.ranks.filter((r) => r.xp !== null)) {
+      assert.equal(rows.find((r) => r.name === rank.name)?.rank, rank.name);
+      assert.equal(rows.find((r) => r.name === rank.name)?.totalXp, rank.xp);
+    }
+    const hard: Record<string, RankingEntry & { at: string }> = {}, mixed: Record<string, RankingEntry & { at: string }> = {};
+    for (const [i, level] of catalog.levels.entries()) {
+      hard[`${level.id}:hard`] = { ...entry, at, levelId: level.id, difficulty: 'hard', perfect: true };
+      mixed[`${level.id}:${i % 2 ? 'hard' : 'normal'}`] = { ...entry, at, levelId: level.id, difficulty: i % 2 ? 'hard' : 'normal', perfect: true };
+    }
+    const champion = randomUUID(), mixture = randomUUID();
+    await writeFile(file, JSON.stringify({ version: 2, legacy: [], profiles: {
+      [champion]: { id: 'champion', name: 'Campeão', xp: 50000, at, seen: {}, levels: hard },
+      [mixture]: { id: 'mixture', name: 'Misturado', xp: 50000, at, seen: {}, levels: mixed },
+    } }));
+    const ranking = new Ranking(file, catalog);
+    assert.equal((await ranking.snapshot({ view: 'all' }, champion)).me!.rank, 'BEARD OF MAYHEM');
+    assert.equal((await ranking.snapshot({ view: 'all' }, champion)).me!.perfect.length, 20);
+    assert.ok((await ranking.snapshot({ view: 'all' })).top.every((r) => r.playerId !== 'champion' || r.rank === 'BEARD OF MAYHEM'));
+    assert.equal((await ranking.snapshot({ view: 'all' }, mixture)).me!.rank, 'Power beard');
+    assert.equal((await ranking.snapshot({ view: 'campaign', difficulty: 'normal' }, champion)).me!.rank, 'Power beard');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
 test('ranking v2: arquivo corrompido não é substituído por um ranking vazio', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ranking-corrupt-'));
   try {

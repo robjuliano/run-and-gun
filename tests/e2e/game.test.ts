@@ -68,6 +68,8 @@ test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalh
   await click(page, 'menu'); await click(page, 'ranking');
   await page.waitForSelector('[data-ranking-run]');
   assert.equal(await page.locator('[data-ranking-run]').count(), 1);
+  assert.equal(await page.locator('[data-ranking-run] [data-player-level]').getAttribute('data-player-level'), 'Hopefull');
+  assert.ok((await page.locator('[data-ranking-run] [data-player-level]').textContent())?.includes('Nível: Hopefull'));
   await page.locator('[data-ranking-run] > summary').first().click();
   assert.ok((await page.locator('.match-details').textContent())?.includes('Tiros disparados'));
   assert.ok((await page.locator('.match-details').textContent())?.includes('500'));
@@ -93,6 +95,7 @@ test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalh
   assert.equal(await page.locator('[data-ranking-run]').count(), 2);
   assert.equal(await page.locator('#ranking-level').count(), 0);
   assert.ok((await page.locator('[data-ranking]').textContent())?.includes('Antigo'));
+  assert.equal(await page.locator('[data-ranking-run="legacy"] [data-player-level]').textContent(), 'Nível não registrado');
   for (const language of ['en', 'es'] as const) {
     await click(page, 'back'); await page.selectOption('[data-language]', language); await click(page, 'ranking');
     await page.waitForSelector('[data-ranking-run]');

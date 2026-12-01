@@ -49,11 +49,24 @@ export function validateEntry(body, catalog) {
 
 export function compare(a, b) { return b.score - a.score || Number(b.won) - Number(a.won) || a.time - b.time || a.at.localeCompare(b.at); }
 
-function publicProfile(profile, catalog, difficulty = 'normal') {
+function profileRank(profile, catalog, difficulty) {
+  const difficulties = difficulty ? [difficulty] : ['easy', 'normal', 'hard'];
+  const allPerfect = catalog.levels.length > 0 && difficulties.some((mode) => catalog.levels.every((level) => profile.levels[`${level.id}:${mode}`]?.perfect));
+  return allPerfect ? catalog.ranks.at(-1).name : catalog.ranks.filter((r) => r.xp !== null && r.xp <= profile.xp).at(-1).name;
+}
+
+function publicProfile(profile, catalog, difficulty = 'normal', overall = false) {
+  if (overall) {
+    const modes = ['easy', 'normal', 'hard'].map((mode) => {
+      const runs = Object.values(profile.levels).filter((r) => r.difficulty === mode);
+      return { mode, perfect: runs.filter((r) => r.perfect).length, completed: runs.filter((r) => r.won).length };
+    });
+    modes.sort((a, b) => b.perfect - a.perfect || b.completed - a.completed);
+    difficulty = modes[0].mode;
+  }
   const levels = Object.values(profile.levels).filter((r) => r.difficulty === difficulty);
   const completed = levels.filter((r) => r.won).map((r) => r.levelId), perfect = levels.filter((r) => r.perfect).map((r) => r.levelId);
-  const allPerfect = catalog.levels.length > 0 && catalog.levels.every((l) => perfect.includes(l.id));
-  const rank = allPerfect ? catalog.ranks.at(-1).name : catalog.ranks.filter((r) => r.xp !== null && r.xp <= profile.xp).at(-1).name;
+  const rank = profileRank(profile, catalog, overall ? undefined : difficulty);
   return { id: profile.id, name: profile.name, xp: profile.xp, rank, completed, perfect,
     totalBestScore: levels.reduce((sum, r) => sum + r.score, 0), levels: levels.map((r) => ({ ...r, name: profile.name, playerId: profile.id, rank, totalXp: profile.xp })), at: profile.at };
 }
@@ -111,12 +124,12 @@ export class Ranking {
   async snapshot({ view = 'stage', levelId, difficulty = 'normal' } = {}, token) {
     if (!this.catalog) throw Object.assign(new Error('catálogo indisponível'), { status: 503 });
     if (!['easy', 'normal', 'hard'].includes(difficulty)) throw Object.assign(new Error('dificuldade inválida'), { status: 400 });
-    const data = await this.loadData(), profiles = Object.values(data.profiles).map((p) => publicProfile(p, this.catalog, difficulty));
-    const me = token && data.profiles[token] ? publicProfile(data.profiles[token], this.catalog, difficulty) : null;
+    const data = await this.loadData(), profiles = Object.values(data.profiles).map((p) => publicProfile(p, this.catalog, difficulty, view === 'all'));
+    const me = token && data.profiles[token] ? publicProfile(data.profiles[token], this.catalog, difficulty, view === 'all') : null;
     if (view === 'all') {
       const rows = [...data.legacy, ...Object.values(data.profiles).flatMap((profile) => {
-        const publicData = publicProfile(profile, this.catalog);
-        return Object.values(profile.levels).map((r) => ({ ...r, name: profile.name, playerId: profile.id, rank: publicData.rank, totalXp: profile.xp }));
+        const rank = profileRank(profile, this.catalog);
+        return Object.values(profile.levels).map((r) => ({ ...r, name: profile.name, playerId: profile.id, rank, totalXp: profile.xp }));
       })].sort(compare);
       return { view, top: rows.slice(0, TOP), me, position: me ? rows.findIndex((r) => r.playerId === me.id) + 1 || null : null };
     }

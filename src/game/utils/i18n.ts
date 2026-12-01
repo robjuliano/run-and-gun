@@ -12,6 +12,7 @@ export const TRANSLATIONS: [string, string, string][] = [
   ['Por fase', 'By stage', 'Por fase'], ['Campanha', 'Campaign', 'Campaña'], ['Fase', 'Stage', 'Fase'], ['Dificuldade', 'Difficulty', 'Dificultad'],
   ['Registros antigos', 'Older records', 'Registros antiguos'], ['Tipo de ranking', 'Leaderboard type', 'Tipo de clasificación'],
   ['Geral', 'Overall', 'General'], ['Filtros', 'Filters', 'Filtros'],
+  ['Nível não registrado', 'Level not recorded', 'Nivel no registrado'], ['XP total', 'Total XP', 'XP total'],
   ['MISSÃO AÉREA', 'AIR MISSION', 'MISIÓN AÉREA'], ['Subir', 'Move up', 'Subir'], ['Vida', 'Health', 'Vida'],
   ['Rota {n} · Destino: {name}', 'Route {n} · Destination: {name}', 'Ruta {n} · Destino: {name}'],
   ['Pilote, atire e sobreviva por {n} segundos.', 'Fly, shoot and survive for {n} seconds.', 'Pilota, dispara y sobrevive durante {n} segundos.'],
