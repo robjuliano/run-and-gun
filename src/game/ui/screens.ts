@@ -8,7 +8,7 @@ import { freshProgress, isUnlocked, rankIndex, RANKS, type Progress, type Progre
 import { maximumScore } from '../systems/scoring';
 import { getLanguage, languageLocale, LANGUAGES, t, type Language } from '../utils/i18n';
 import { activeSpawns } from '../systems/spawning/spawner';
-import { FLIGHT, type FlightState } from '../systems/flight';
+import { AIR_PRODUCTS, FLIGHT, type FlightState } from '../systems/flight';
 
 export interface MenuActions {
   play(): void; menu(): void; restart(): void; resume(): void;
@@ -321,6 +321,7 @@ export class Screens {
         el('p', { class: 'progress-note' }, t('Você tem 3 vidas. Tiros e colisões causam dano.')),
         el('p', { class: 'progress-note' }, t('Colete BALM: tiro triplo, rajada em leque e tempestade de plasma.')),
         el('details', { class: 'flight-controls' }, el('summary', {}, t('Como pilotar')),
+          ...Object.values(AIR_PRODUCTS).map((product) => el('p', { class: 'progress-note' }, `${product.name}: ${t(product.effect)}`)),
           el('p', {}, t('WASD ou setas para pilotar · Espaço para atirar')),
           el('p', {}, t('No celular, use ▲ e ▼ para subir e descer, ◀ e ▶ para os lados e FOGO para atirar.')),
           el('p', { class: 'progress-note' }, t('A missão aérea tem pontuação própria e não altera o XP nem as fases perfeitas.')))),

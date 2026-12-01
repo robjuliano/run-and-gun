@@ -1,4 +1,4 @@
-import { AIR_WEAPONS, FLIGHT, type AirBoss, type FlightSimulation } from '../systems/flight';
+import { AIR_PRODUCTS, AIR_WEAPONS, FLIGHT, type AirPickupKind, type AirBoss, type FlightSimulation } from '../systems/flight';
 import { t } from '../utils/i18n';
 import { drawBrandSign, hasBrandSign } from './branding';
 
@@ -58,10 +58,15 @@ export function drawFlight(canvas: HTMLCanvasElement, flight: FlightSimulation, 
       g.fillStyle = '#65a94b'; g.fillRect(-9, -14, 18, 5); g.fillRect(-2, -19, 4, 7); g.restore();
     }
   }
-  for (const pickup of s.pickups) balm(g, pickup.x, pickup.y + Math.sin(s.time * 4 + pickup.phase) * 2, s.time);
+  for (const pickup of s.pickups) product(g, pickup.x, pickup.y + Math.sin(s.time * 4 + pickup.phase) * 2, s.time, pickup.kind ?? 'balm');
   if (s.boss && s.boss.mode !== 'defeated') drawBoss(g, s.boss, s.time);
   if (s.invulnerable <= 0 || Math.floor(s.time * 12) % 2 === 0) plane(g, s.x, s.y, true, s.time, s.weaponLevel);
   if (s.invulnerable > 0) { g.strokeStyle = '#6adcff80'; g.strokeRect(Math.round(s.x) - 29, Math.round(s.y) - 26, 58, 51); }
+  if (s.shield > 0) {
+    g.strokeStyle = '#bc98f3'; g.lineWidth = 2; g.beginPath();
+    g.moveTo(s.x - 21, s.y - 29); g.lineTo(s.x + 21, s.y - 29); g.lineTo(s.x + 32, s.y - 18); g.lineTo(s.x + 32, s.y + 17); g.lineTo(s.x + 21, s.y + 28); g.lineTo(s.x - 21, s.y + 28); g.lineTo(s.x - 32, s.y + 17); g.lineTo(s.x - 32, s.y - 18); g.closePath(); g.stroke(); g.lineWidth = 1;
+  }
+  if (s.cleanseFlash > 0) { g.strokeStyle = '#d0c080'; g.lineWidth = 3; const size = (0.6 - s.cleanseFlash) * 900; g.strokeRect(s.x - size, s.y - size, size * 2, size * 2); g.lineWidth = 1; }
   for (const burst of s.bursts) {
     const size = Math.max(6, Math.ceil((0.65 - burst.life) * 42)), x = Math.round(burst.x), y = Math.round(burst.y);
     g.fillStyle = '#b82846'; g.fillRect(x - size, y - size / 2, size * 2, size); g.fillRect(x - size / 2, y - size, size, size * 2);
@@ -81,9 +86,10 @@ export function drawFlight(canvas: HTMLCanvasElement, flight: FlightSimulation, 
     g.fillStyle = '#160f20e8'; g.fillRect(65, 38, 350, 18); g.fillStyle = '#edbebb'; g.font = '7px monospace'; g.fillText(t('FORTALEZA AÉREA'), 74, 40);
     g.fillStyle = '#4b2939'; g.fillRect(186, 42, 220, 6); g.fillStyle = s.boss.hp <= s.boss.maxHp / 2 ? '#ff5c57' : '#f9a548'; g.fillRect(186, 42, 220 * s.boss.hp / s.boss.maxHp, 6);
   }
-  g.fillStyle = '#fff4d6'; g.font = '8px monospace'; g.fillText(t(s.boss ? 'Derrote o chefe para pousar' : 'Colete BALM para evoluir os tiros'), 9, 260);
+  g.fillStyle = '#fff4d6'; g.font = '8px monospace'; g.fillText(t(s.boss ? 'Derrote o chefe para pousar' : 'Colete produtos: tiro, escudo, vida e limpeza'), 9, 260);
+  if (s.shield > 0) { g.fillStyle = '#bc98f3'; g.textAlign = 'right'; g.fillText(`${t('Escudo')} ${Math.ceil(s.shieldTimer)}s`, 470, 260); g.textAlign = 'left'; }
   if (s.upgradeFlash > 0) {
-    const label = `${t('TIRO MELHORADO!')} ${s.weaponLevel}/3 · ${t(AIR_WEAPONS[s.weaponLevel]!.name)}`;
+    const label = s.pickupNotice === 'TIRO MELHORADO!' ? `${t(s.pickupNotice)} ${s.weaponLevel}/3 · ${t(AIR_WEAPONS[s.weaponLevel]!.name)}` : t(s.pickupNotice);
     g.font = 'bold 9px monospace'; const width = g.measureText(label).width + 20;
     g.fillStyle = '#1c132eee'; g.fillRect(240 - width / 2, 238, width, 17); g.fillStyle = '#eeacd4'; g.textAlign = 'center'; g.fillText(label, 240, 242);
   }
@@ -116,9 +122,22 @@ function plane(g: CanvasRenderingContext2D, x: number, y: number, player: boolea
   g.restore();
 }
 
-function balm(g: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+function product(g: CanvasRenderingContext2D, x: number, y: number, time: number, kind: AirPickupKind): void {
   g.save(); g.translate(Math.round(x), Math.round(y));
-  g.fillStyle = '#ff86c021'; g.fillRect(-17, -23, 34, 45); g.strokeStyle = '#f597c3'; g.setLineDash([3, 3]); g.strokeRect(-16, -22, 32, 43); g.setLineDash([]);
+  const color = AIR_PRODUCTS[kind].color;
+  g.fillStyle = color + '21'; g.fillRect(-17, -23, 34, 45); g.strokeStyle = color; g.setLineDash([3, 3]); g.strokeRect(-16, -22, 32, 43); g.setLineDash([]);
+  if (kind !== 'balm') {
+    g.fillStyle = '#382a26'; g.fillRect(-8, -7, 16, 26); g.fillStyle = kind === 'oil' ? '#8f78a1' : '#6a4939'; g.fillRect(-7, -6, 14, 24);
+    g.fillStyle = '#171724'; g.fillRect(-7, -18, 14, 11); g.fillStyle = '#6b6b7b'; g.fillRect(-6, -17, 2, 8);
+    if (kind === 'aftershave') { g.fillStyle = '#171724'; g.fillRect(-2, -24, 4, 7); g.fillRect(-4, -25, 17, 3); }
+    g.fillStyle = kind === 'oil' ? '#6a3c83' : kind === 'aftershave' ? '#20618c' : '#262a29'; g.fillRect(-7, 0, 14, 15);
+    if (kind === 'oil') { g.fillStyle = '#a73c65'; g.fillRect(-7, 6, 14, 6); }
+    g.fillStyle = color; g.fillRect(-7, 0, 14, 1); g.fillRect(-7, 14, 14, 1);
+    g.fillStyle = '#faf0d7'; g.textAlign = 'center'; g.textBaseline = 'top'; g.font = 'bold 5px monospace';
+    g.fillText(kind === 'oil' ? 'OIL' : kind === 'aftershave' ? '+1' : 'WASH', 0, 5);
+    g.font = 'bold 5px monospace'; g.fillStyle = color; g.fillText(kind === 'oil' ? t('ESCUDO') : kind === 'aftershave' ? t('VIDA') : t('LIMPEZA'), 0, 23);
+    g.restore(); return;
+  }
   g.fillStyle = '#432820'; g.fillRect(-9, -9, 18, 28); g.fillStyle = '#754729'; g.fillRect(-7, -10, 14, 30);
   g.fillStyle = '#19181c'; g.fillRect(-8, -5, 16, 22); g.fillStyle = '#e66ba8'; g.fillRect(-8, -6, 16, 3); g.fillRect(-8, 15, 16, 2);
   g.fillStyle = '#14141b'; g.fillRect(-5, -17, 10, 8); g.fillRect(-2, -22, 4, 7); g.fillRect(-4, -23, 17, 3);

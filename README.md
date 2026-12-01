@@ -105,6 +105,20 @@ descem pelo cenário. Cada coleta sobe um nível do tiro: **triplo → leque de 
 A cadência aumenta a cada nível. As melhorias permanecem após dano, chegam no máximo a 3 e reiniciam em uma
 nova tentativa. Frascos continuam aparecendo enquanto o nível máximo não foi alcançado, inclusive durante o chefe.
 
+Outros produtos da [linha oficial GlueHair](https://produtos-para-barbearia.gluehair.com.br/produtos-para-barbearia/)
+também viram bônus da missão aérea, com embalagens reinterpretadas em pixel art:
+
+| Produto | Efeito no jogo |
+|---|---|
+| Beard Oil | Escudo que absorve um impacto, válido por até 10 segundos; não acumula cargas |
+| After Shave | Recupera uma vida, respeitando o máximo de três; com vida cheia, rende os pontos da coleta |
+| Barley Shampoo | Remove os tiros inimigos que estão na tela, preservando os tiros do jogador e os alvos |
+
+Os bônus de apoio aparecem com intervalo mínimo de 12 segundos e continuam depois de alcançar plasma.
+Com uma única vida, a próxima queda de apoio prioriza After Shave. Há no máximo dois produtos em queda
+ao mesmo tempo. O HUD mostra o escudo e o tempo restante; cada coleta informa seu efeito. Escudo e efeitos
+são reiniciados em cada tentativa, sem mudar o XP, ranking ou pontuação máxima terrestre.
+
 O voo tem pontuação própria: 100 por avião, 150 por berinjela, 100 por frasco e 2.000 por chefe destruído. Essa pontuação aparece no resultado
 da missão, sem adicionar XP ou alterar ranking, máximas e conquistas das 20 fases terrestres. A última fase
 encerra a campanha sem uma nova missão aérea. Mapas já liberados continuam acessíveis pelo menu Campanha.

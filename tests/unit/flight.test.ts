@@ -89,3 +89,40 @@ test('voo: chefe entra protegido, anuncia ataques, causa dano e só libera pouso
   for (let i = 0; i < 100; i++) flight.step({ ...idle, fire: true }, 1 / 60);
   assert.equal(boss.mode, 'defeated'); assert.equal(s.status, 'victory'); assert.equal(s.score, FLIGHT.bossBonus);
 });
+
+test('GlueHair: Beard Oil absorve um impacto, expira e não acumula escudos', () => {
+  const flight = new FlightSimulation('level-2', 1), s = flight.state;
+  const oil = () => { s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'oil' }); flight.step(idle, 1 / 60); };
+  oil(); oil(); assert.equal(s.shield, 1); assert.equal(s.shieldTimer, 10);
+  s.bullets.push({ x: s.x, y: s.y, vx: 0, vy: 0, hostile: true }); flight.step(idle, 1 / 60);
+  assert.equal(s.shield, 0); assert.equal(s.health, 3); assert.ok(s.invulnerable > 0);
+  s.invulnerable = 0; oil(); s.shieldTimer = 0.01;
+  s.bullets.push({ x: s.x, y: s.y, vx: 0, vy: 0, hostile: true }); flight.step(idle, 1 / 60);
+  assert.equal(s.shield, 0); assert.equal(s.health, 2);
+});
+
+test('GlueHair: After Shave recupera uma vida sem passar do máximo ou melhorar os tiros', () => {
+  const flight = new FlightSimulation('level-2', 1), s = flight.state; s.health = 2;
+  for (let i = 0; i < 2; i++) { s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'aftershave' }); flight.step(idle, 1 / 60); }
+  assert.equal(s.health, 3); assert.equal(s.weaponLevel, 0); assert.equal(s.score, 200); assert.ok(s.pickupNotice.includes('Vida cheia'));
+});
+
+test('GlueHair: Barley Shampoo limpa apenas tiros inimigos, preservando os tiros e alvos', () => {
+  const flight = new FlightSimulation('level-2', 1), s = flight.state;
+  s.targets.push({ x: 100, y: 100, hp: 2, phase: 0, kind: 'plane', fired: true });
+  s.bullets.push({ x: s.x, y: s.y, vx: 0, vy: 0, hostile: true }, { x: 20, y: 80, vx: 0, vy: -320, hostile: false });
+  s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'shampoo' }); flight.step(idle, 1 / 60);
+  assert.equal(s.health, 3); assert.equal(s.bullets.length, 1); assert.equal(s.bullets[0]!.hostile, false);
+  assert.equal(s.targets.length, 1); assert.equal(s.targets[0]!.hp, 2); assert.equal(s.weaponLevel, 0); assert.ok(s.cleanseFlash > 0);
+});
+
+test('GlueHair: bônus de apoio continuam depois do plasma, no máximo dois produtos no cenário e reinício limpo', () => {
+  const flight = new FlightSimulation('level-2', 1), s = flight.state; s.weaponLevel = 3; s.invulnerable = 1000;
+  const seen = new Set<string>();
+  for (let i = 0; i < 3600; i++) {
+    flight.step(idle, 1 / 60); s.pickups.forEach((p) => seen.add(p.kind!)); assert.ok(s.pickups.length <= 2);
+  }
+  assert.deepEqual([...seen].sort(), ['aftershave', 'oil', 'shampoo']);
+  const fresh = new FlightSimulation('level-2', 1).state;
+  assert.equal(fresh.shield, 0); assert.equal(fresh.cleanseFlash, 0); assert.equal(fresh.pickupNotice, '');
+});

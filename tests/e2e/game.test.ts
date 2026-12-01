@@ -385,8 +385,19 @@ test('missão aérea: derrota, nova tentativa, toque, pausa e pouso sem duplicar
   await page.waitForTimeout(100);
   await page.locator('[data-btn="fire"]').dispatchEvent('pointerup', { pointerId: 10, pointerType: 'touch' });
   assert.ok(await page.evaluate(() => window.__game!.flight!.state.bullets.some((b) => b.power === 3)));
+  await page.evaluate(() => { const s = window.__game!.flight!.state; s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'oil' }); });
+  await page.waitForFunction(() => window.__game!.flight!.state.shield === 1);
+  await page.waitForTimeout(100);
+  await shot(page, 'voo-escudo-gluehair');
+  await page.evaluate(() => { const s = window.__game!.flight!.state; s.bullets.push({ x: s.x, y: s.y, vx: 0, vy: 0, hostile: true }); });
+  await page.waitForFunction(() => window.__game!.flight!.state.shield === 0);
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
+  await page.evaluate(() => { const s = window.__game!.flight!.state; s.health = 2; s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'aftershave' }); });
+  await page.waitForFunction(() => window.__game!.flight!.state.health === 3);
+  await page.evaluate(() => { const s = window.__game!.flight!.state; s.pickups.push({ x: s.x, y: s.y, phase: 0, kind: 'shampoo' }); });
+  await page.waitForFunction(() => window.__game!.flight!.state.cleanseFlash > 0);
   await page.evaluate(() => {
-    const s = window.__game!.flight!.state; s.health = 1;
+    const s = window.__game!.flight!.state; s.health = 1; s.invulnerable = 0;
     s.targets.push({ x: s.x, y: s.y, hp: 2, kind: 'plane', phase: 0, fired: true });
   });
   await screen(page, 'flight-defeat');
@@ -394,6 +405,7 @@ test('missão aérea: derrota, nova tentativa, toque, pausa e pouso sem duplicar
   await click(page, 'retry-flight'); await page.waitForFunction(() => window.__game!.scene === 'flight');
   assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
   assert.equal(await page.evaluate(() => window.__game!.flight!.state.weaponLevel), 0);
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.shield), 0);
   await page.evaluate(() => {
     const s = window.__game!.flight!.state; s.time = 10; s.spawnAt = 50;
     s.pickups.push({ x: 265, y: 145, phase: 0 });
