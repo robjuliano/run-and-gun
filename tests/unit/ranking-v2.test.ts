@@ -88,10 +88,22 @@ test('ranking v2: migra histórico antigo com backup e não inventa fase, XP ou 
     const ranking = new Ranking(file, catalog);
     assert.deepEqual((await ranking.snapshot({ levelId: 'legacy' })).top, old);
     assert.equal((await ranking.snapshot({ view: 'campaign' })).campaign!.length, 0);
+    assert.deepEqual((await ranking.snapshot({ view: 'all' })).top, old);
     await ranking.submit(checked(), randomUUID());
     assert.equal(await readFile(file + '.v1-backup', 'utf8'), original);
     assert.deepEqual((await new Ranking(file, catalog).snapshot({ levelId: 'legacy' })).top, old);
     assert.equal(JSON.parse(await readFile(file, 'utf8')).version, 2);
+    const hard = payload(1); hard.difficulty = 'hard';
+    const rules = catalog.levels[1]!.difficulties.hard!;
+    Object.assign(hard, { kills: rules.enemies, score: rules.maxScore });
+    Object.assign(hard.stats, { meleeKills: rules.melee, rangedKills: rules.ranged });
+    const hardEntry = validateEntry(hard, catalog); assert.notEqual(typeof hardEntry, 'string');
+    await ranking.submit(hardEntry as RankingEntry, randomUUID());
+    const all = await ranking.snapshot({ view: 'all' });
+    assert.equal(all.top.length, 3);
+    assert.deepEqual(all.top.map((r) => r.score), [...all.top.map((r) => r.score)].sort((a, b) => b - a));
+    assert.ok(all.top.some((r) => r.difficulty === 'hard'));
+    assert.ok(all.top.some((r) => r.name === 'Antigo' && r.levelId === undefined));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

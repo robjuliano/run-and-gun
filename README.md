@@ -93,7 +93,10 @@ sete segundos. O abrigo da barraca protege o jogador desse dano.
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
 no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas.
 
-- **Por fase:** as 10 melhores marcas, uma por jogador, com filtros de fase e dificuldade. A ordem considera
+- **Geral (tela inicial):** melhores pontuações de todas as fases e dificuldades, incluindo registros antigos.
+  Nenhum filtro é aplicado ao abrir. Cada marca recente identifica sua fase e dificuldade; o histórico é sinalizado.
+- **Por fase:** as 10 melhores marcas, uma por jogador, com filtros opcionais de fase e dificuldade, recolhidos
+  até o jogador abrir **Filtros**. A ordem considera
   pontos, vitória e menor tempo. Sua posição também aparece quando estiver fora das dez primeiras.
 - **Campanha:** nível, XP acumulado, fases concluídas e fases perfeitas na dificuldade escolhida. A ordem prioriza
   fases perfeitas, fases concluídas, XP e soma das melhores pontuações. BEARD OF MAYHEM exige as 20 perfeitas

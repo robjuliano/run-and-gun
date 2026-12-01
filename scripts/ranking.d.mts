@@ -8,9 +8,9 @@ export interface RankingEntry {
 }
 export interface SavedEntry extends RankingEntry { at: string; playerId?: string; rank?: string; totalXp?: number }
 export interface CampaignRow { id: string; name: string; xp: number; rank: string; completed: string[]; perfect: string[]; totalBestScore: number; levels: SavedEntry[]; at: string }
-export interface RankingQuery { view?: 'stage' | 'campaign'; levelId?: string; difficulty?: string }
+export interface RankingQuery { view?: 'all' | 'stage' | 'campaign'; levelId?: string; difficulty?: string }
 export interface RankingSnapshot {
-  top: SavedEntry[]; view?: 'stage' | 'campaign'; levelId?: string; difficulty?: string; campaign?: CampaignRow[];
+  top: SavedEntry[]; view?: 'all' | 'stage' | 'campaign'; levelId?: string; difficulty?: string; campaign?: CampaignRow[];
   me?: CampaignRow | null; position?: number | null; submitted?: RankingEntry & { at?: string }; duplicate?: boolean; improved?: boolean;
 }
 export const KEEP: number;

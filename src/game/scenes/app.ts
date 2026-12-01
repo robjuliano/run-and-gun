@@ -42,7 +42,7 @@ export class App {
   /** Partida já enviada ao ranking (evita envio duplicado). */
   private submitted: Simulation | null = null;
   private submitting: Simulation | null = null;
-  private rankingQuery: RankingQuery = { view: 'stage', levelId: DEFAULT_LEVEL_ID, difficulty: 'normal' };
+  private rankingQuery: RankingQuery = { view: 'all' };
   private rankingRequest = 0;
 
   constructor(private assets: AssetStore, private dom: { canvas: HTMLCanvasElement; ui: HTMLElement; touch: HTMLElement; pause: HTMLElement; rotate: HTMLElement }) {
@@ -140,7 +140,7 @@ export class App {
     this.setScene(name);
     if (name === 'select') this.screens.select(this.settings.characterId, (id) => this.portrait(id));
     else if (name === 'settings') this.screens.settings(this.settings);
-    else if (name === 'ranking') { this.rankingQuery = { view: 'stage', levelId: this.progression.data.selectedLevel, difficulty: 'normal' }; this.screens.ranking(this.settings.playerName, this.rankingQuery); this.loadRanking(); }
+    else if (name === 'ranking') { this.rankingQuery = { view: 'all' }; this.screens.ranking(this.settings.playerName, this.rankingQuery); this.loadRanking(); }
     else if (name === 'campaign') this.screens.campaign(this.progression.data);
     else if (name === 'progress') this.screens.progress(this.progression.data);
     else this.screens.controls();

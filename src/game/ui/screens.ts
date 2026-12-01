@@ -192,28 +192,31 @@ export class Screens {
     return form;
   }
 
-  ranking(name: string, query: RankingQuery = { view: 'stage', levelId: LEVEL_ORDER[0]!.id, difficulty: 'normal' }): void {
+  ranking(name: string, query: RankingQuery = { view: 'all' }): void {
     const draft = this.current === 'ranking' ? this.root.querySelector<HTMLInputElement>('#player-name')?.value ?? name : name;
     const editing = this.current === 'ranking' && !!this.root.querySelector<HTMLDetailsElement>('.ranking-identity')?.open;
+    const filtering = this.current === 'ranking' && !!this.root.querySelector<HTMLDetailsElement>('.ranking-filter-panel')?.open;
     const hint = name ? t('Jogando como {name}. Partidas com pontos entram sozinhas.', { name }) : t('Salve seu nome e jogue: partidas com pontos entram no ranking.');
-    const tab = (view: 'stage' | 'campaign', label: string) => {
+    const tab = (view: 'all' | 'stage' | 'campaign', label: string) => {
       const button = this.button(t(label), `ranking-${view}`, () => this.actions.rankingFilter({ ...query, view }));
-      button.setAttribute('aria-pressed', String((query.view ?? 'stage') === view)); return button;
+      button.setAttribute('aria-pressed', String((query.view ?? 'all') === view)); return button;
     };
     const stage = el('select', { id: 'ranking-level', 'aria-label': t('Fase') },
       ...LEVEL_ORDER.map((level, i) => el('option', { value: level.id }, `${i + 1}. ${t(level.name)}`)), el('option', { value: 'legacy' }, t('Registros antigos')));
     stage.value = query.levelId ?? LEVEL_ORDER[0]!.id;
     stage.addEventListener('change', () => this.actions.rankingFilter({ ...query, levelId: stage.value }));
     const difficulty = el('select', { id: 'ranking-difficulty', 'aria-label': t('Dificuldade') }, ...(['normal', 'easy', 'hard'] as const).map((id) => el('option', { value: id }, t({ normal: 'Normal', easy: 'Fácil', hard: 'Difícil' }[id]))));
+    const difficultyLabel = t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[(query.difficulty ?? 'normal') as 'easy' | 'normal' | 'hard']);
     difficulty.value = query.difficulty ?? 'normal'; difficulty.disabled = query.view !== 'campaign' && query.levelId === 'legacy';
     difficulty.addEventListener('change', () => this.actions.rankingFilter({ ...query, difficulty: difficulty.value }));
     this.show('ranking', true, 0,
       el('header', { class: 'selection-header' }, this.button(t('← Voltar'), 'back', () => this.actions.menu()), el('h2', {}, t('Ranking'))),
       el('div', { class: 'collection-scroll ranking-page' },
         el('details', { class: 'ranking-identity', ...(!name || editing ? { open: '' } : {}) }, el('summary', {}, name ? `${t('Jogador: {name}', { name })} · ${t('Alterar nome')}` : t('Nome no ranking')), this.nameForm(draft, t('Salvar')), el('p', { class: 'hint', 'data-name-hint': '' }, hint)),
-        el('div', { class: 'ranking-tabs', 'aria-label': t('Tipo de ranking') }, tab('stage', 'Por fase'), tab('campaign', 'Campanha')),
-        el('div', { class: 'ranking-filters' }, ...(query.view === 'campaign' ? [] : [el('label', { for: 'ranking-level' }, t('Fase')), stage]), el('label', { for: 'ranking-difficulty' }, t('Dificuldade')), difficulty),
-        el('p', { class: 'progress-note' }, t(query.view === 'campaign' ? 'Ordem: fases perfeitas, fases concluídas, XP e soma das melhores pontuações.' : 'Melhor partida de cada jogador nesta fase e dificuldade.')),
+        el('div', { class: 'ranking-tabs', 'aria-label': t('Tipo de ranking') }, tab('all', 'Geral'), tab('stage', 'Por fase'), tab('campaign', 'Campanha')),
+        ...(query.view === 'all' ? [] : [el('details', { class: 'ranking-filter-panel', ...(filtering ? { open: '' } : {}) }, el('summary', {}, `${t('Filtros')} · ${query.view === 'campaign' ? t('Campanha') : t(query.levelId === 'legacy' ? 'Registros antigos' : LEVELS[query.levelId ?? LEVEL_ORDER[0]!.id]!.name)} · ${difficultyLabel}`),
+          el('div', { class: 'ranking-filters' }, ...(query.view === 'campaign' ? [] : [el('label', { for: 'ranking-level' }, t('Fase')), stage]), el('label', { for: 'ranking-difficulty' }, t('Dificuldade')), difficulty))]),
+        el('p', { class: 'progress-note' }, t(query.view === 'all' ? 'Melhores pontuações de todas as fases e dificuldades, incluindo o histórico anterior.' : query.view === 'campaign' ? 'Ordem: fases perfeitas, fases concluídas, XP e soma das melhores pontuações.' : 'Melhor partida de cada jogador nesta fase e dificuldade.')),
         el('div', { class: 'ranking-board', 'data-ranking': '', 'aria-live': 'polite' }, el('p', {}, t('Carregando...'))),
         el('p', { class: 'progress-note' }, t('Perfil online vinculado a este navegador. A campanha online conta os novos envios; seu progresso local é mantido.'))));
   }
@@ -226,7 +229,7 @@ export class Screens {
     const me = data.me;
     const note = data.position ? t('Sua melhor posição nesta lista: #{n}', { n: data.position }) : '';
     const mine = me ? el('div', { class: 'ranking-me' }, el('strong', {}, `${me.name} · ${t(me.rank)}`), el('p', {}, t('{xp} XP · {completed}/20 fases · {perfect}/20 perfeitas', { xp: me.xp, completed: me.completed.length, perfect: me.perfect.length }))) : null;
-    const rows = data.view === 'campaign' ? (data.campaign ?? []).map((profile, i) => this.campaignRecord(profile, i + 1, profile.id === me?.id)) : data.top.map((run, i) => this.matchRecord(run, i + 1, run.playerId !== undefined && run.playerId === me?.id));
+    const rows = data.view === 'campaign' ? (data.campaign ?? []).map((profile, i) => this.campaignRecord(profile, i + 1, profile.id === me?.id)) : data.top.map((run, i) => this.matchRecord(run, i + 1, run.playerId !== undefined && run.playerId === me?.id, data.view === 'all'));
     area.replaceChildren(...(mine ? [mine] : []), ...(note ? [el('p', { class: 'note' }, note)] : []),
       ...(data.levelId === 'legacy' ? [el('p', { class: 'progress-note' }, t('Registros antigos não possuem fase nem estatísticas e não entram na campanha.'))] : []),
       ...(data.submitted ? [el('p', { class: 'note' }, t(data.duplicate ? 'Partida já registrada. O XP não foi duplicado.' : data.improved ? 'Novo melhor resultado nesta fase!' : 'Partida registrada. Seu melhor resultado foi mantido.'))] : []),
@@ -243,12 +246,12 @@ export class Screens {
     return el('span', { class: 'ranking-field', 'data-label': t(label) }, value);
   }
 
-  private matchRecord(run: RankingRow, position?: number, mine = false): HTMLElement {
+  private matchRecord(run: RankingRow, position?: number, mine = false, general = false): HTMLElement {
     const character = CHARACTERS.find((c) => c.id === run.character)?.name ?? run.character;
     const percentage = run.maxScore ? new Intl.NumberFormat(languageLocale(), { maximumFractionDigits: 1 }).format(run.score / run.maxScore * 100) + '%' : '—';
     const record = el('details', { class: `ranking-record${mine ? ' mine' : ''}`, 'data-ranking-run': run.runId ?? 'legacy' },
       el('summary', { class: 'ranking-row stage-row' }, el('span', { class: 'ranking-position' }, position ? `#${position}` : '↳'),
-        el('span', {}, el('strong', {}, `${run.name}${mine ? ' · ' + t('Você') : ''}`), ...(run.rank ? [el('small', {}, `${t(run.rank)} · ${run.totalXp} XP`)] : [])),
+        el('span', {}, el('strong', {}, `${run.name}${mine ? ' · ' + t('Você') : ''}`), ...(run.rank ? [el('small', {}, `${t(run.rank)} · ${run.totalXp} XP`)] : []), ...(general ? [el('small', {}, run.levelId && LEVELS[run.levelId] ? `${t(LEVELS[run.levelId]!.name)} · ${t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[run.difficulty ?? 'normal'])}` : t('Registros antigos'))] : [])),
         this.rankingField('Personagem', character), this.rankingField('Pontos', String(run.score)), this.rankingField('Máxima', percentage), this.rankingField('Tempo', formatTime(run.time)),
         el('span', { class: 'ranking-status', 'aria-label': t(run.perfect ? 'Pontuação máxima' : run.won ? 'Vitória' : 'Derrota') }, run.perfect ? '★' : run.won ? '🏆' : '—'), el('span', { class: 'ranking-expand' }, t('Detalhes'))), this.matchDetails(run));
     return record;

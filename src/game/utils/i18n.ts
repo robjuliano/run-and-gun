@@ -11,6 +11,8 @@ export function setLanguage(language: Language): void { current = LANGUAGES.incl
 export const TRANSLATIONS: [string, string, string][] = [
   ['Por fase', 'By stage', 'Por fase'], ['Campanha', 'Campaign', 'Campaña'], ['Fase', 'Stage', 'Fase'], ['Dificuldade', 'Difficulty', 'Dificultad'],
   ['Registros antigos', 'Older records', 'Registros antiguos'], ['Tipo de ranking', 'Leaderboard type', 'Tipo de clasificación'],
+  ['Geral', 'Overall', 'General'], ['Filtros', 'Filters', 'Filtros'],
+  ['Melhores pontuações de todas as fases e dificuldades, incluindo o histórico anterior.', 'Best scores across all stages and difficulties, including older records.', 'Mejores puntuaciones de todas las fases y dificultades, incluidos los registros anteriores.'],
   ['Alterar nome', 'Change name', 'Cambiar nombre'],
   ['Ordem: fases perfeitas, fases concluídas, XP e soma das melhores pontuações.', 'Order: perfect stages, completed stages, XP, then total best scores.', 'Orden: fases perfectas, fases completadas, XP y suma de mejores puntuaciones.'],
   ['Melhor partida de cada jogador nesta fase e dificuldade.', 'Each player’s best run on this stage and difficulty.', 'La mejor partida de cada jugador en esta fase y dificultad.'],

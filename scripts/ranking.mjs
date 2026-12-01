@@ -113,6 +113,13 @@ export class Ranking {
     if (!['easy', 'normal', 'hard'].includes(difficulty)) throw Object.assign(new Error('dificuldade inválida'), { status: 400 });
     const data = await this.loadData(), profiles = Object.values(data.profiles).map((p) => publicProfile(p, this.catalog, difficulty));
     const me = token && data.profiles[token] ? publicProfile(data.profiles[token], this.catalog, difficulty) : null;
+    if (view === 'all') {
+      const rows = [...data.legacy, ...Object.values(data.profiles).flatMap((profile) => {
+        const publicData = publicProfile(profile, this.catalog);
+        return Object.values(profile.levels).map((r) => ({ ...r, name: profile.name, playerId: profile.id, rank: publicData.rank, totalXp: profile.xp }));
+      })].sort(compare);
+      return { view, top: rows.slice(0, TOP), me, position: me ? rows.findIndex((r) => r.playerId === me.id) + 1 || null : null };
+    }
     if (view === 'campaign') {
       profiles.sort((a, b) => b.perfect.length - a.perfect.length || b.completed.length - a.completed.length || b.xp - a.xp || b.totalBestScore - a.totalBestScore || a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
       return { view, top: [], campaign: profiles.slice(0, TOP), me, position: me ? profiles.findIndex((p) => p.id === me.id) + 1 : null };

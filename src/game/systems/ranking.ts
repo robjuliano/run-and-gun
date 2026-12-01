@@ -17,14 +17,14 @@ export function cleanName(name: string): string {
 }
 
 async function call(init?: RequestInit, query?: RankingQuery): Promise<RankingResult> {
-  const params = query ? new URLSearchParams({ view: query.view ?? 'stage', levelId: query.levelId ?? DEFAULT_LEVEL_ID, difficulty: query.difficulty ?? 'normal' }) : null;
+  const params = query ? new URLSearchParams({ view: query.view ?? 'all', levelId: query.levelId ?? DEFAULT_LEVEL_ID, difficulty: query.difficulty ?? 'normal' }) : null;
   const res = await fetch(params ? `${URL}?${params}` : URL, { ...init, credentials: 'same-origin', headers: { 'content-type': 'application/json' } });
   const data = await res.json().catch(() => ({})) as RankingResult & { error?: string };
   if (!res.ok || !Array.isArray(data.top)) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
 }
 
-export const fetchRanking = (query: RankingQuery = { view: 'stage', levelId: DEFAULT_LEVEL_ID }): Promise<RankingResult> => call(undefined, query);
+export const fetchRanking = (query: RankingQuery = { view: 'all' }): Promise<RankingResult> => call(undefined, query);
 
 export function rankingPayload(name: string, character: string, state: GameState) {
   let runId = runIds.get(state);

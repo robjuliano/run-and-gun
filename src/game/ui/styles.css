@@ -103,6 +103,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
 .ranking-identity .hint { font-size: 13px; line-height: 1.4; }
 .ranking-tabs, .ranking-filters { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .ranking-tabs button { font-size: 16px; min-width: 140px; }
+.ranking-filter-panel { margin: 12px 0; }
+.ranking-filter-panel > summary { cursor: pointer; color: var(--accent); font-size: 13px; padding: 12px; }
+@media (max-width: 500px) { .ranking-tabs { gap: 6px; } .ranking-tabs button { flex: 1; min-width: 0; font-size: 12px; padding: 10px 6px; } }
 .ranking-tabs [aria-pressed="true"] { background: #a93b29; border-color: var(--accent); }
 .ranking-filters label { font-size: 13px; }
 .ranking-filters select { font: bold 14px "Courier New", monospace; min-height: 42px; padding: 8px; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); max-width: min(420px, 72vw); }

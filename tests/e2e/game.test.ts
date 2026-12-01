@@ -78,6 +78,7 @@ test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalh
   await page.locator('.campaign-stage-detail > summary').first().click();
   await shot(page, 'ranking-campanha-detalhes');
   await click(page, 'ranking-stage'); await page.waitForSelector('[data-ranking-run]');
+  await page.locator('.ranking-filter-panel > summary').click();
   await page.selectOption('#ranking-level', 'level-2');
   await page.waitForFunction(() => document.querySelector('[data-ranking]')?.textContent?.includes('Seja o primeiro'));
   assert.equal(await page.locator('[data-ranking-run]').count(), 0);
@@ -88,11 +89,15 @@ test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalh
   assert.equal(await page.locator('#ranking-difficulty').isDisabled(), true);
   await click(page, 'ranking-campaign'); await page.waitForSelector('[data-ranking-profile]');
   assert.equal(await page.locator('#ranking-difficulty').isEnabled(), true);
+  await click(page, 'ranking-all'); await page.waitForSelector('[data-ranking-run]');
+  assert.equal(await page.locator('[data-ranking-run]').count(), 2);
+  assert.equal(await page.locator('#ranking-level').count(), 0);
+  assert.ok((await page.locator('[data-ranking]').textContent())?.includes('Antigo'));
   for (const language of ['en', 'es'] as const) {
     await click(page, 'back'); await page.selectOption('[data-language]', language); await click(page, 'ranking');
     await page.waitForSelector('[data-ranking-run]');
     await page.locator('[data-ranking-run] > summary').first().click();
-    assert.ok((await page.locator('.match-details').textContent())?.includes(language === 'en' ? 'Shots fired' : 'Disparos realizados'));
+    assert.ok((await page.locator('.match-details').first().textContent())?.includes(language === 'en' ? 'Shots fired' : 'Disparos realizados'));
     await shot(page, `ranking-${language}`);
   }
   await page.context().close();
