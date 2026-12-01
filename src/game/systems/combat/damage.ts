@@ -14,7 +14,7 @@ export function damagePlayer(ctx: SimContext, player: PlayerState, baseAmount: n
   player.invulnerable = PLAYER.invulnerability;
   player.hurtTimer = PLAYER.hurtDuration;
   player.vx = direction * PLAYER.knockback;
-  ctx.emit({ type: 'playerDamaged', playerId: player.id, amount, x: player.x, y: player.y - player.h / 2 });
+  ctx.emit({ type: 'playerDamaged', playerId: player.id, amount: before - player.health, x: player.x, y: player.y - player.h / 2 });
   const low = player.maxHealth * PLAYER.lowHealthRatio;
   if (player.health === 0) {
     player.alive = false; player.deathTimer = PLAYER.deathDuration;
@@ -41,7 +41,7 @@ export function damageEnemy(ctx: SimContext, enemy: EnemyState, amount: number, 
   const score = ENEMIES[enemy.kind].score;
   ctx.state.score += score;
   ctx.state.kills += 1;
-  ctx.emit({ type: 'enemyKilled', enemyId: enemy.id, byPlayerId, score, x: enemy.x, y: enemy.y - enemy.h / 2 });
+  ctx.emit({ type: 'enemyKilled', enemyId: enemy.id, kind: enemy.kind, byPlayerId, score, x: enemy.x, y: enemy.y - enemy.h / 2 });
 }
 
 export function damageBoss(ctx: SimContext, amount: number): void {

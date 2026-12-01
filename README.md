@@ -91,10 +91,30 @@ sete segundos. O abrigo da barraca protege o jogador desse dano.
 
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
-no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas. O servidor (`scripts/serve.mjs`,
-rota `/api/ranking`) guarda as 100 melhores em `ranking.json`, ao lado da pasta servida (ou em `RANKING_FILE`),
-e aceita um envio a cada 10 s por IP. Sem esse servidor (por exemplo, no HTML único ou num host estático), o jogo
-funciona normalmente e o ranking aparece como indisponível. Para zerar o ranking, apague o `ranking.json`.
+no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas.
+
+- **Por fase:** as 10 melhores marcas, uma por jogador, com filtros de fase e dificuldade. A ordem considera
+  pontos, vitória e menor tempo. Sua posição também aparece quando estiver fora das dez primeiras.
+- **Campanha:** nível, XP acumulado, fases concluídas e fases perfeitas na dificuldade escolhida. A ordem prioriza
+  fases perfeitas, fases concluídas, XP e soma das melhores pontuações. BEARD OF MAYHEM exige as 20 perfeitas
+  nessa dificuldade; repetir uma fase apenas para ganhar XP não libera esse nível.
+- **Detalhes:** personagem, resultado, data, pontos/máxima, tempo/tempo-alvo, abates, caixas, vida restante,
+  tiros, acertos, precisão, dano recebido, cura, barracas e berinjelas destruídas e XP da partida.
+
+O perfil online é identificado por um cookie privado deste navegador; nomes iguais não juntam jogadores.
+Limpar o cookie ou mudar de navegador cria outro perfil. O XP online soma partidas enviadas nas três dificuldades,
+enquanto conquistas e melhores marcas ficam separadas por dificuldade. Reenviar a mesma partida após uma falha
+não duplica XP. O progresso local da campanha continua independente e preservado.
+
+O ranking online começa a contabilizar as novas partidas enviadas. As pontuações antigas ficam no filtro
+**Histórico anterior**, sem atribuir fases, XP ou estatísticas que não foram registradas. Na migração, o arquivo
+original recebe uma cópia `.v1-backup`.
+
+O servidor (`scripts/serve.mjs`, rota `/api/ranking`) guarda os perfis em `ranking.json`, ao lado da pasta servida
+(ou em `RANKING_FILE`), e aceita um novo envio a cada 10 s por IP. O build gera `assets/ranking-catalog.json`
+com as regras reais de fases e personagens, usadas pelo servidor para conferir pontuação e calcular XP e perfeição.
+Sem esse servidor (por exemplo, no HTML único ou num host estático), o jogo funciona normalmente e o ranking
+aparece como indisponível. Para zerar o ranking online, apague o `ranking.json`.
 
 ## Publicar
 O conteúdo de `dist/` é um site estático com caminhos relativos: envie a pasta para GitHub Pages, Netlify,

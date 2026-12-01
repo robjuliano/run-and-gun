@@ -1,26 +1,36 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, mkdtemp, rm } from 'node:fs/promises';
+import { resolve, join, sep } from 'node:path';
 import { existsSync } from 'node:fs';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { serve } from '../../scripts/serve.mjs';
 import { LEVEL_ORDER } from '../../src/game/config/levels';
 import { maximumScore, timeBonus } from '../../src/game/systems/scoring';
+import { createRankingCatalog } from '../../src/game/config/rankingCatalog';
 
 let browser: Browser;
 let server: Awaited<ReturnType<typeof serve>>;
 let base = '';
 const errors: string[] = [];
 const SHOTS = 'test-results';
+let rankingDirectory = '';
 
 before(async () => {
   await mkdir(SHOTS, { recursive: true });
+  rankingDirectory = await mkdtemp(join(resolve(SHOTS), 'ranking-'));
+  const previousRankingFile = process.env.RANKING_FILE;
+  process.env.RANKING_FILE = join(rankingDirectory, 'ranking.json');
   server = await serve('dist', 0, true);
+  if (previousRankingFile === undefined) delete process.env.RANKING_FILE; else process.env.RANKING_FILE = previousRankingFile;
   base = `http://localhost:${(server.address() as { port: number }).port}/?debug`;
   const system = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
   browser = await chromium.launch(existsSync(system) ? { executablePath: system } : {});
 });
-after(async () => { await browser?.close(); server?.close(); });
+after(async () => {
+  await browser?.close(); if (server) await new Promise<void>((done) => server.close(() => done()));
+  if (rankingDirectory && resolve(rankingDirectory).startsWith(resolve(SHOTS) + sep)) await rm(rankingDirectory, { recursive: true, force: true });
+});
 
 async function open(options: BrowserContextOptions = { viewport: { width: 1280, height: 720 } }, query = ''): Promise<Page> {
   const page = await (await browser.newContext(options)).newPage();
@@ -35,6 +45,108 @@ const click = (page: Page, action: string) => page.click(`[data-action="${action
 const screen = (page: Page, name: string) => page.waitForSelector(`[data-screen="${name}"]`, { timeout: 90_000 });
 const player = (page: Page) => page.evaluate(() => ({ ...window.__game!.sim!.state.players[0]! }));
 const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+async function finishRankingRun(page: Page): Promise<void> {
+  const level = createRankingCatalog().levels[0]!, rules = level.difficulties.normal!;
+  await page.evaluate(({ score, melee, ranged }) => {
+    const s = window.__game!.sim!.state; s.time = 120; s.boss.mode = 'defeated'; s.score = score - 2400; s.kills = melee + ranged;
+    s.players[0]!.health = 80; s.crates.forEach((c) => { c.alive = false; });
+    Object.assign(s.stats, { shots: 500, hits: 400, damageTaken: 50, healing: 30, meleeKills: melee, rangedKills: ranged, tentsEntered: 1, tentsDestroyed: 0, eggplantsDestroyed: 0 });
+  }, { score: rules.maxScore, melee: rules.melee, ranged: rules.ranged });
+}
+
+test('ranking: envia fase e estatísticas, campanha com perfil, filtros e detalhes em PT EN ES', async () => {
+  const page = await open();
+  await click(page, 'ranking'); await screen(page, 'ranking');
+  await page.fill('#player-name', 'RankingTester'); await click(page, 'save-name');
+  await page.waitForFunction(() => document.querySelector('[data-name-hint]')?.textContent?.includes('RankingTester'));
+  await click(page, 'back'); await click(page, 'play');
+  const posted = page.waitForResponse((r) => r.url().endsWith('/api/ranking') && r.request().method() === 'POST');
+  await finishRankingRun(page); await screen(page, 'victory'); assert.equal((await posted).status(), 201);
+  await page.waitForSelector('.ranking-me');
+  assert.ok((await page.locator('.ranking-me').textContent())?.includes('845 XP'));
+  await click(page, 'menu'); await click(page, 'ranking');
+  await page.waitForSelector('[data-ranking-run]');
+  assert.equal(await page.locator('[data-ranking-run]').count(), 1);
+  await page.locator('[data-ranking-run] > summary').first().click();
+  assert.ok((await page.locator('.match-details').textContent())?.includes('Tiros disparados'));
+  assert.ok((await page.locator('.match-details').textContent())?.includes('500'));
+  await shot(page, 'ranking-fase-detalhes');
+  await click(page, 'ranking-campaign'); await page.waitForSelector('[data-ranking-profile]');
+  assert.ok((await page.locator('[data-ranking-profile]').textContent())?.includes('Hopefull'));
+  await page.locator('[data-ranking-profile] > summary').first().click();
+  await page.locator('.campaign-stage-detail > summary').first().click();
+  await shot(page, 'ranking-campanha-detalhes');
+  await click(page, 'ranking-stage'); await page.waitForSelector('[data-ranking-run]');
+  await page.selectOption('#ranking-level', 'level-2');
+  await page.waitForFunction(() => document.querySelector('[data-ranking]')?.textContent?.includes('Seja o primeiro'));
+  assert.equal(await page.locator('[data-ranking-run]').count(), 0);
+  const legacy = await page.request.post(base.split('?')[0] + 'api/ranking', { headers: { 'x-real-ip': 'ranking-legacy-fixture' }, data: { name: 'Antigo', character: 'rob', score: 3000, time: 120, won: true } });
+  assert.equal(legacy.status(), 201);
+  await page.selectOption('#ranking-level', 'legacy'); await page.waitForSelector('[data-ranking-run]');
+  assert.ok((await page.locator('[data-ranking]').textContent())?.includes('não possuem fase'));
+  assert.equal(await page.locator('#ranking-difficulty').isDisabled(), true);
+  await click(page, 'ranking-campaign'); await page.waitForSelector('[data-ranking-profile]');
+  assert.equal(await page.locator('#ranking-difficulty').isEnabled(), true);
+  for (const language of ['en', 'es'] as const) {
+    await click(page, 'back'); await page.selectOption('[data-language]', language); await click(page, 'ranking');
+    await page.waitForSelector('[data-ranking-run]');
+    await page.locator('[data-ranking-run] > summary').first().click();
+    assert.ok((await page.locator('.match-details').textContent())?.includes(language === 'en' ? 'Shots fired' : 'Disparos realizados'));
+    await shot(page, `ranking-${language}`);
+  }
+  await page.context().close();
+});
+
+test('ranking: falha depois de registrar permite reenvio sem duplicar XP', async () => {
+  const context = await browser.newContext({ extraHTTPHeaders: { 'x-real-ip': 'ranking-retry-fixture' } }), page = await context.newPage();
+  await page.goto(base); await page.waitForSelector('body[data-ready]');
+  await click(page, 'ranking'); await screen(page, 'ranking');
+  await page.fill('#player-name', 'RetryTester'); await click(page, 'save-name');
+  await click(page, 'back'); await click(page, 'play');
+  let first = true;
+  let acceptedStatus = 0;
+  await page.route('**/api/ranking', async (route) => {
+    if (route.request().method() === 'POST' && first) {
+      first = false; const response = await route.fetch(); acceptedStatus = response.status();
+      await route.fulfill({ status: 503, json: { error: 'resposta perdida' } });
+    } else await route.continue();
+  });
+  await finishRankingRun(page); await screen(page, 'victory');
+  await page.waitForSelector('[data-action="retry-ranking"]');
+  assert.equal(acceptedStatus, 201);
+  await click(page, 'retry-ranking'); await page.waitForSelector('.ranking-me');
+  assert.ok((await page.locator('[data-ranking]').textContent())?.includes('O XP não foi duplicado'));
+  assert.ok((await page.locator('.ranking-me').textContent())?.includes('845 XP'));
+  await context.close();
+});
+
+test('ranking: fase e campanha cabem no celular com detalhes acessíveis em EN e ES', async () => {
+  for (const [index, viewport] of [{ width: 390, height: 844 }, { width: 844, height: 390 }].entries()) {
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, extraHTTPHeaders: { 'x-real-ip': `ranking-mobile-${index}` } });
+    const page = await context.newPage();
+    await page.goto(base); await page.waitForSelector('body[data-ready]');
+    if (await page.locator('#rotate').isVisible()) await page.tap('#rotate-skip');
+    await click(page, 'ranking'); await screen(page, 'ranking'); await page.fill('#player-name', `Mobile${index}`); await click(page, 'save-name');
+    await click(page, 'back'); await click(page, 'play');
+    const posted = page.waitForResponse((r) => r.url().endsWith('/api/ranking') && r.request().method() === 'POST');
+    await finishRankingRun(page); await screen(page, 'victory'); assert.equal((await posted).status(), 201); await page.waitForSelector('.ranking-me');
+    await click(page, 'menu'); await page.selectOption('[data-language]', index === 0 ? 'en' : 'es');
+    await click(page, 'ranking'); await page.waitForSelector('[data-ranking-run]');
+    await page.locator('[data-ranking-run] > summary').first().click();
+    assert.ok(await page.locator('.ranking-page').evaluate((node) => node.scrollWidth <= node.clientWidth + 1), 'sem rolagem horizontal');
+    assert.ok(await page.locator('[data-ranking-run] > summary').first().evaluate((node) => {
+      const name = node.children[1]!.getBoundingClientRect(), expand = node.querySelector('.ranking-expand')!.getBoundingClientRect(), field = node.querySelector('.ranking-field')!.getBoundingClientRect();
+      return name.right <= expand.left && name.bottom <= field.top;
+    }), 'nome, ação e estatísticas não se sobrepõem');
+    const back = (await page.locator('[data-action="back"]').boundingBox())!; assert.ok(back.y >= 0 && back.x + back.width <= viewport.width);
+    await shot(page, `ranking-mobile-${viewport.width}`);
+    await click(page, 'ranking-campaign'); await page.waitForSelector('[data-ranking-profile]');
+    await page.locator('[data-ranking-profile] > summary').first().click();
+    assert.ok(await page.locator('.ranking-page').evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await context.close();
+  }
+});
 
 test('inicializa e navega pelos menus', async () => {
   const page = await open();

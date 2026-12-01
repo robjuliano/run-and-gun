@@ -55,6 +55,10 @@ jobs:
           for f in serve.mjs ranking.mjs; do
             if ! cmp -s "scripts/$f" "$BASE/$f"; then cp "scripts/$f" "$BASE/$f"; changed=1; fi
           done
+          if ! cmp -s "$SITE/assets/ranking-catalog.json" "$BASE/ranking-catalog.json"; then
+            cp "$SITE/assets/ranking-catalog.json" "$BASE/ranking-catalog.json"
+            changed=1
+          fi
           if [ "$changed" = 1 ]; then
             systemctl --user restart quebrada-jogo
             sleep 1

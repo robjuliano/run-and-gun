@@ -9,7 +9,7 @@ export type GameEvent =
   | { type: 'playerIdle'; playerId: string }
   | { type: 'enemySpawned'; enemyId: string; x: number; y: number }
   | { type: 'enemyShot'; x: number; y: number }
-  | { type: 'enemyKilled'; enemyId: string; byPlayerId: string; score: number; x: number; y: number }
+  | { type: 'enemyKilled'; enemyId: string; kind: 'melee' | 'ranged'; byPlayerId: string; score: number; x: number; y: number }
   | { type: 'impact'; x: number; y: number }
   | { type: 'explosion'; x: number; y: number; size: number }
   | { type: 'crateDestroyed'; x: number; y: number }

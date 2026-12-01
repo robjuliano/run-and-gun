@@ -9,7 +9,7 @@ import { AudioManager } from '../systems/audio/audioManager';
 import { SFX_FOR_EVENT, VOICE_FOR_EVENT } from '../systems/audio/eventMap';
 import { bindInput } from '../systems/input/domBindings';
 import { InputManager } from '../systems/input/inputManager';
-import { fetchRanking, submitScore } from '../systems/ranking';
+import { fetchRanking, submitScore, type RankingQuery } from '../systems/ranking';
 import { Simulation } from '../systems/simulation';
 import { nearbyTent } from '../systems/hazards/tents';
 import type { PlayerCommand } from '../types';
@@ -41,6 +41,9 @@ export class App {
   private demo = new Simulation();
   /** Partida já enviada ao ranking (evita envio duplicado). */
   private submitted: Simulation | null = null;
+  private submitting: Simulation | null = null;
+  private rankingQuery: RankingQuery = { view: 'stage', levelId: DEFAULT_LEVEL_ID, difficulty: 'normal' };
+  private rankingRequest = 0;
 
   constructor(private assets: AssetStore, private dom: { canvas: HTMLCanvasElement; ui: HTMLElement; touch: HTMLElement; pause: HTMLElement; rotate: HTMLElement }) {
     setLanguage(this.settings.language);
@@ -58,6 +61,8 @@ export class App {
       selectCharacter: (id) => { this.changeSettings({ characterId: id }); this.audio.setCharacter(getCharacter(id)); this.audio.voice('select'); this.open('select'); },
       changeSettings: (patch) => this.changeSettings(patch),
       saveName: (name) => this.saveName(name),
+      rankingFilter: (query) => { this.rankingQuery = query; this.screens.ranking(this.settings.playerName, query); this.loadRanking(); },
+      retryRanking: () => this.submitResult(),
       uiSound: () => { this.audio.unlock(); this.audio.sfx('ui'); },
     });
     bindInput(this.input, dom.touch, () => this.scene === 'playing');
@@ -135,15 +140,16 @@ export class App {
     this.setScene(name);
     if (name === 'select') this.screens.select(this.settings.characterId, (id) => this.portrait(id));
     else if (name === 'settings') this.screens.settings(this.settings);
-    else if (name === 'ranking') { this.screens.ranking(this.settings.playerName); this.loadRanking(); }
+    else if (name === 'ranking') { this.rankingQuery = { view: 'stage', levelId: this.progression.data.selectedLevel, difficulty: 'normal' }; this.screens.ranking(this.settings.playerName, this.rankingQuery); this.loadRanking(); }
     else if (name === 'campaign') this.screens.campaign(this.progression.data);
     else if (name === 'progress') this.screens.progress(this.progression.data);
     else this.screens.controls();
   }
 
   private loadRanking(): void {
-    fetchRanking().then((data) => { if (this.scene === 'ranking') this.screens.fillRanking(data, this.settings.playerName); })
-      .catch(() => { if (this.scene === 'ranking') this.screens.fillRanking(t('Ranking indisponível agora (sem conexão com o servidor).')); });
+    const request = ++this.rankingRequest;
+    fetchRanking(this.rankingQuery).then((data) => { if (this.scene === 'ranking' && request === this.rankingRequest) this.screens.fillRanking(data); })
+      .catch(() => { if (this.scene === 'ranking' && request === this.rankingRequest) this.screens.fillRanking(t('Ranking indisponível agora (sem conexão com o servidor).')); });
   }
 
   private saveName(name: string): void {
@@ -156,12 +162,13 @@ export class App {
   /** Envia a partida que acabou de terminar, uma única vez, se já houver nome. */
   private submitResult(): void {
     const sim = this.sim;
-    if (!sim || !this.settings.playerName || this.submitted === sim || this.autopilot) return;
-    this.submitted = sim;
+    if (!sim || !this.settings.playerName || this.submitted === sim || this.submitting === sim || this.autopilot) return;
     if (sim.state.score <= 0) { this.screens.fillRanking(t('Faça pelo menos 1 ponto para entrar no ranking.')); return; }
+    this.submitting = sim;
     submitScore(this.settings.playerName, sim.state.players[0]?.characterId ?? this.settings.characterId, sim.state)
-      .then((data) => { if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(data); })
-      .catch(() => { if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(t('Não deu para salvar no ranking. Tente novamente mais tarde.')); });
+      .then((data) => { this.submitted = sim; if (this.sim === sim && this.scene === 'result') this.screens.fillRanking(data); })
+      .catch(() => { if (this.sim === sim && this.scene === 'result') this.screens.rankingError(t('Não deu para salvar no ranking. Tente novamente mais tarde.')); })
+      .finally(() => { if (this.submitting === sim) this.submitting = null; });
   }
 
   private portrait(id: string): HTMLElement {

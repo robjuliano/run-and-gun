@@ -32,6 +32,9 @@ async function copyStatic() {
   await cp('public', out, { recursive: true });
   await cp('index.html', join(out, 'index.html'));
   await cp('src/game/ui/styles.css', join(out, 'styles.css'));
+  const catalog = await esbuild.build({ stdin: { contents: "import { createRankingCatalog } from './src/game/config/rankingCatalog'; export default createRankingCatalog();", resolveDir: '.', loader: 'ts' }, bundle: true, format: 'esm', write: false });
+  const { default: rules } = await import(`data:text/javascript;base64,${Buffer.from(catalog.outputFiles[0].text).toString('base64')}`);
+  await writeFile(join(out, 'assets', 'ranking-catalog.json'), JSON.stringify(rules));
   return writeManifest();
 }
 

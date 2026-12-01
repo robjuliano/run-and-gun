@@ -95,7 +95,49 @@ input[type=range] { width: 100%; accent-color: var(--accent); touch-action: none
   .roster .char .char-stats { justify-content: center; font-size: 10px; }
 }
 /* Ranking */
-.screen[data-screen="campaign"], .screen[data-screen="progress"] { justify-content: flex-start; padding: 0; gap: 0; overflow: hidden; }
+.screen[data-screen="campaign"], .screen[data-screen="progress"], .screen[data-screen="ranking"] { justify-content: flex-start; padding: 0; gap: 0; overflow: hidden; }
+.screen[data-screen="ranking"] > .selection-header h2 { font-size: clamp(20px, 4vmin, 30px); }
+.ranking-identity { max-width: 800px; margin: 0 auto 10px; }
+.ranking-identity > summary { cursor: pointer; color: var(--accent); font-size: 13px; min-height: 38px; padding: 10px; }
+.ranking-identity .name-form { margin: 0 auto 12px; width: min(600px, 100%); }
+.ranking-identity .hint { font-size: 13px; line-height: 1.4; }
+.ranking-tabs, .ranking-filters { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.ranking-tabs button { font-size: 16px; min-width: 140px; }
+.ranking-tabs [aria-pressed="true"] { background: #a93b29; border-color: var(--accent); }
+.ranking-filters label { font-size: 13px; }
+.ranking-filters select { font: bold 14px "Courier New", monospace; min-height: 42px; padding: 8px; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); max-width: min(420px, 72vw); }
+.ranking-board { width: 100%; max-width: 1400px; margin: 0 auto; }
+.ranking-me { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; background: #30203d; border: 2px solid #ffb02e; margin-bottom: 12px; }
+.ranking-me p { font-size: 13px; }
+.ranking-board .note { color: var(--accent); margin: 10px 0; font-size: 13px; }
+.ranking-record { border: 2px solid #66405d; background: #171026; margin: 9px 0; text-align: left; }
+.ranking-record.mine { border-color: var(--accent); }
+.ranking-row { display: grid; align-items: center; gap: 12px; padding: 13px; list-style: none; cursor: pointer; font-size: 14px; }
+.ranking-row::-webkit-details-marker { display: none; }
+.stage-row { grid-template-columns: 36px minmax(130px, 1.4fr) minmax(100px, 1.2fr) 64px 68px 64px 24px 76px; }
+.campaign-row { grid-template-columns: 36px minmax(130px, 1.2fr) minmax(130px, 1.3fr) 80px 80px 80px 76px; }
+.ranking-row small { display: block; margin-top: 5px; color: #d1bfcf; font-size: 11px; }
+.ranking-position, .ranking-expand, .ranking-status { color: var(--accent); }
+.ranking-field { overflow-wrap: anywhere; }
+.ranking-field::before { content: attr(data-label); display: block; color: #c6b4c9; font-size: 10px; margin-bottom: 4px; }
+.ranking-record[open] > .ranking-row { background: #30203d; border-bottom: 2px solid #66405d; }
+.ranking-row:focus-visible, .campaign-stage-detail > summary:focus-visible { outline: 3px solid var(--accent); }
+.match-details, .campaign-details { padding: 14px; }
+.match-details dl { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 1fr) minmax(130px, .8fr) minmax(0, 1fr); gap: 10px 14px; font-size: 13px; }
+.match-details dt { color: #c6b4c9; }
+.match-details dd { margin: 0; overflow-wrap: anywhere; }
+.match-details .progress-note { margin: 14px 0 0; font-size: 11px; }
+.campaign-stage-detail { border-top: 1px solid #66405d; padding: 10px 0; }
+.campaign-stage-detail > summary { cursor: pointer; color: var(--accent); font-size: 13px; line-height: 1.5; }
+@media (max-width: 900px) {
+  .ranking-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ranking-position { flex: 0 0 26px; }
+  .ranking-row > :nth-child(2) { flex: 1 0 calc(100% - 140px); min-width: 0; overflow-wrap: anywhere; }
+  .ranking-expand { order: 0; flex: 0 0 auto; font-size: 12px; margin-left: auto; }
+  .ranking-field { order: 1; flex: 1 0 85px; font-size: 13px; }
+  .ranking-status { order: 1; }
+  .match-details dl { grid-template-columns: minmax(120px, .85fr) minmax(0, 1fr); }
+}
 .collection-scroll { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding: 18px 20px 24px; touch-action: pan-y; }
 .progress-note { font-size: 13px; line-height: 1.5; margin: 10px auto 16px; max-width: 900px; color: #d1bfcf; }
 .rank-panel { margin: 0 auto; max-width: 560px; width: min(560px, 100%); }

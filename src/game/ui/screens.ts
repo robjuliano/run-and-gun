@@ -1,12 +1,13 @@
 import { CHARACTERS, getCharacter } from '../config/characters';
 import { formatTime } from '../render/hud';
-import { cleanName, type RankingResult } from '../systems/ranking';
+import { cleanName, type RankingResult, type RankingRow, type CampaignRow, type RankingQuery } from '../systems/ranking';
 import type { GameState } from '../types';
 import type { Settings } from '../utils/settings';
 import { LEVEL_ORDER, LEVELS } from '../config/levels';
 import { freshProgress, isUnlocked, rankIndex, RANKS, type Progress, type ProgressReward } from '../systems/progression';
 import { maximumScore } from '../systems/scoring';
-import { getLanguage, LANGUAGES, t, type Language } from '../utils/i18n';
+import { getLanguage, languageLocale, LANGUAGES, t, type Language } from '../utils/i18n';
+import { activeSpawns } from '../systems/spawning/spawner';
 
 export interface MenuActions {
   play(): void; menu(): void; restart(): void; resume(): void;
@@ -14,6 +15,7 @@ export interface MenuActions {
   chooseLevel(id: string): void; nextLevel(): void;
   /** Nome digitado no formulário do ranking (já limpo e não vazio). */
   saveName(name: string): void;
+  rankingFilter(query: RankingQuery): void; retryRanking(): void;
   selectCharacter(id: string): void; changeSettings(patch: Partial<Settings>): void; uiSound(): void;
 }
 
@@ -190,28 +192,94 @@ export class Screens {
     return form;
   }
 
-  ranking(name: string): void {
+  ranking(name: string, query: RankingQuery = { view: 'stage', levelId: LEVEL_ORDER[0]!.id, difficulty: 'normal' }): void {
+    const draft = this.current === 'ranking' ? this.root.querySelector<HTMLInputElement>('#player-name')?.value ?? name : name;
+    const editing = this.current === 'ranking' && !!this.root.querySelector<HTMLDetailsElement>('.ranking-identity')?.open;
     const hint = name ? t('Jogando como {name}. Partidas com pontos entram sozinhas.', { name }) : t('Salve seu nome e jogue: partidas com pontos entram no ranking.');
-    this.show('ranking', true, 0, el('h2', {}, t('Ranking')), this.nameForm(name, t('Salvar')), el('p', { class: 'hint', 'data-name-hint': '' }, hint),
-      el('div', { class: 'card ranking', 'data-ranking': '' }, el('p', {}, t('Carregando...'))),
-      el('div', { class: 'menu' }, this.button(t('Voltar'), 'back', () => this.actions.menu())));
+    const tab = (view: 'stage' | 'campaign', label: string) => {
+      const button = this.button(t(label), `ranking-${view}`, () => this.actions.rankingFilter({ ...query, view }));
+      button.setAttribute('aria-pressed', String((query.view ?? 'stage') === view)); return button;
+    };
+    const stage = el('select', { id: 'ranking-level', 'aria-label': t('Fase') },
+      ...LEVEL_ORDER.map((level, i) => el('option', { value: level.id }, `${i + 1}. ${t(level.name)}`)), el('option', { value: 'legacy' }, t('Registros antigos')));
+    stage.value = query.levelId ?? LEVEL_ORDER[0]!.id;
+    stage.addEventListener('change', () => this.actions.rankingFilter({ ...query, levelId: stage.value }));
+    const difficulty = el('select', { id: 'ranking-difficulty', 'aria-label': t('Dificuldade') }, ...(['normal', 'easy', 'hard'] as const).map((id) => el('option', { value: id }, t({ normal: 'Normal', easy: 'Fácil', hard: 'Difícil' }[id]))));
+    difficulty.value = query.difficulty ?? 'normal'; difficulty.disabled = query.view !== 'campaign' && query.levelId === 'legacy';
+    difficulty.addEventListener('change', () => this.actions.rankingFilter({ ...query, difficulty: difficulty.value }));
+    this.show('ranking', true, 0,
+      el('header', { class: 'selection-header' }, this.button(t('← Voltar'), 'back', () => this.actions.menu()), el('h2', {}, t('Ranking'))),
+      el('div', { class: 'collection-scroll ranking-page' },
+        el('details', { class: 'ranking-identity', ...(!name || editing ? { open: '' } : {}) }, el('summary', {}, name ? `${t('Jogador: {name}', { name })} · ${t('Alterar nome')}` : t('Nome no ranking')), this.nameForm(draft, t('Salvar')), el('p', { class: 'hint', 'data-name-hint': '' }, hint)),
+        el('div', { class: 'ranking-tabs', 'aria-label': t('Tipo de ranking') }, tab('stage', 'Por fase'), tab('campaign', 'Campanha')),
+        el('div', { class: 'ranking-filters' }, ...(query.view === 'campaign' ? [] : [el('label', { for: 'ranking-level' }, t('Fase')), stage]), el('label', { for: 'ranking-difficulty' }, t('Dificuldade')), difficulty),
+        el('p', { class: 'progress-note' }, t(query.view === 'campaign' ? 'Ordem: fases perfeitas, fases concluídas, XP e soma das melhores pontuações.' : 'Melhor partida de cada jogador nesta fase e dificuldade.')),
+        el('div', { class: 'ranking-board', 'data-ranking': '', 'aria-live': 'polite' }, el('p', {}, t('Carregando...'))),
+        el('p', { class: 'progress-note' }, t('Perfil online vinculado a este navegador. A campanha online conta os novos envios; seu progresso local é mantido.'))));
   }
 
   /** Preenche a área do ranking da tela atual com a lista (ou uma mensagem). */
-  fillRanking(data: RankingResult | string, me?: string): void {
+  fillRanking(data: RankingResult | string): void {
     const area = this.root.querySelector('[data-ranking]');
     if (!area) return;
     if (typeof data === 'string') { area.replaceChildren(el('p', {}, data)); return; }
-    const rows = data.top.map((r, i) => {
-      const mine = data.position === i + 1 || (data.position === undefined && !!me && r.name === me);
-      return el('tr', mine ? { class: 'mine' } : {}, el('td', {}, `#${i + 1}`), el('td', {}, `${r.won ? '🏆 ' : ''}${r.name}`),
-        el('td', {}, getCharacter(r.character).name), el('td', {}, String(r.score)), el('td', {}, formatTime(r.time)));
-    });
-    const note = data.position ? t('Você ficou em {n}º lugar!', { n: data.position }) : data.position === null ? t('Dessa vez não entrou no ranking.') : '';
-    area.replaceChildren(
-      ...(note ? [el('p', { class: 'note' }, note)] : []),
-      rows.length ? el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, t('Nome')), el('th', {}, t('Personagem')), el('th', {}, t('Pontos')), el('th', {}, t('Tempo'))), ...rows)
-        : el('p', {}, t('Ninguém no ranking ainda. Seja o primeiro!')));
+    const me = data.me;
+    const note = data.position ? t('Sua melhor posição nesta lista: #{n}', { n: data.position }) : '';
+    const mine = me ? el('div', { class: 'ranking-me' }, el('strong', {}, `${me.name} · ${t(me.rank)}`), el('p', {}, t('{xp} XP · {completed}/20 fases · {perfect}/20 perfeitas', { xp: me.xp, completed: me.completed.length, perfect: me.perfect.length }))) : null;
+    const rows = data.view === 'campaign' ? (data.campaign ?? []).map((profile, i) => this.campaignRecord(profile, i + 1, profile.id === me?.id)) : data.top.map((run, i) => this.matchRecord(run, i + 1, run.playerId !== undefined && run.playerId === me?.id));
+    area.replaceChildren(...(mine ? [mine] : []), ...(note ? [el('p', { class: 'note' }, note)] : []),
+      ...(data.levelId === 'legacy' ? [el('p', { class: 'progress-note' }, t('Registros antigos não possuem fase nem estatísticas e não entram na campanha.'))] : []),
+      ...(data.submitted ? [el('p', { class: 'note' }, t(data.duplicate ? 'Partida já registrada. O XP não foi duplicado.' : data.improved ? 'Novo melhor resultado nesta fase!' : 'Partida registrada. Seu melhor resultado foi mantido.'))] : []),
+      ...(data.submitted && !data.top.some((r) => r.runId === data.submitted!.runId) ? [this.matchRecord({ ...data.submitted, at: data.submitted.at ?? '' }, undefined, true)] : []),
+      ...(rows.length ? rows : [el('p', {}, t('Ninguém no ranking ainda. Seja o primeiro!'))]));
+  }
+
+  rankingError(message: string): void {
+    this.fillRanking(message);
+    this.root.querySelector('[data-ranking]')?.append(this.button(t('Tentar envio novamente'), 'retry-ranking', () => this.actions.retryRanking()));
+  }
+
+  private rankingField(label: string, value: string): HTMLElement {
+    return el('span', { class: 'ranking-field', 'data-label': t(label) }, value);
+  }
+
+  private matchRecord(run: RankingRow, position?: number, mine = false): HTMLElement {
+    const character = CHARACTERS.find((c) => c.id === run.character)?.name ?? run.character;
+    const percentage = run.maxScore ? new Intl.NumberFormat(languageLocale(), { maximumFractionDigits: 1 }).format(run.score / run.maxScore * 100) + '%' : '—';
+    const record = el('details', { class: `ranking-record${mine ? ' mine' : ''}`, 'data-ranking-run': run.runId ?? 'legacy' },
+      el('summary', { class: 'ranking-row stage-row' }, el('span', { class: 'ranking-position' }, position ? `#${position}` : '↳'),
+        el('span', {}, el('strong', {}, `${run.name}${mine ? ' · ' + t('Você') : ''}`), ...(run.rank ? [el('small', {}, `${t(run.rank)} · ${run.totalXp} XP`)] : [])),
+        this.rankingField('Personagem', character), this.rankingField('Pontos', String(run.score)), this.rankingField('Máxima', percentage), this.rankingField('Tempo', formatTime(run.time)),
+        el('span', { class: 'ranking-status', 'aria-label': t(run.perfect ? 'Pontuação máxima' : run.won ? 'Vitória' : 'Derrota') }, run.perfect ? '★' : run.won ? '🏆' : '—'), el('span', { class: 'ranking-expand' }, t('Detalhes'))), this.matchDetails(run));
+    return record;
+  }
+
+  private matchDetails(run: RankingRow): HTMLElement {
+    const level = run.levelId ? LEVELS[run.levelId] : undefined;
+    const date = run.at && Number.isFinite(Date.parse(run.at)) ? new Intl.DateTimeFormat(languageLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(run.at)) : t('Não informado');
+    const pairs: [string, string][] = [['Resultado', t(run.won ? 'Vitória' : 'Derrota')], ['Data e hora', date], ['Personagem', CHARACTERS.find((c) => c.id === run.character)?.name ?? run.character]];
+    if (run.schema === 2 && level && run.stats) {
+      const s = run.stats, enemies = activeSpawns(level, run.difficulty ?? 'normal').length;
+      pairs.push(['Fase', `${LEVEL_ORDER.indexOf(level) + 1}. ${t(level.name)}`], ['Dificuldade', t({ easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[run.difficulty ?? 'normal'])],
+        ['Pontuação / máxima', `${run.score} / ${run.maxScore}`], ['Pontuação máxima', t(run.perfect ? 'SIM' : 'NÃO')], ['Tempo', formatTime(run.time)], ['Tempo-alvo', formatTime(level.parTime ?? 180)], ['Inimigos derrotados', `${run.kills} / ${enemies}`],
+        ['Caixas destruídas', `${run.cratesDestroyed} / ${level.crates.length}`], ['Vida final', `${run.health} / ${getCharacter(run.character).maxHealth}`], ['Tiros disparados', String(s.shots)], ['Acertos', String(s.hits)],
+        ['Precisão', s.shots ? new Intl.NumberFormat(languageLocale(), { style: 'percent', maximumFractionDigits: 1 }).format(s.hits / s.shots) : '—'],
+        ['Dano recebido', String(s.damageTaken)], ['Vida recuperada', String(s.healing)], ['Entradas em barracas', String(s.tentsEntered)], ['Barracas destruídas', String(s.tentsDestroyed)], ['Berinjelas destruídas', String(s.eggplantsDestroyed)], ['XP ganho', String(run.xp)]);
+    }
+    return el('div', { class: 'match-details' },
+      ...(!level ? [el('p', { class: 'progress-note' }, t('Registros antigos não possuem fase nem estatísticas e não entram na campanha.'))] : []),
+      el('dl', {}, ...pairs.flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)])),
+      ...(run.stats ? [el('p', { class: 'progress-note' }, t('Precisão considera acertos em inimigos e objetos destrutíveis.'))] : []));
+  }
+
+  private campaignRecord(profile: CampaignRow, position: number, mine: boolean): HTMLElement {
+    const levels = [...profile.levels].sort((a, b) => LEVEL_ORDER.findIndex((l) => l.id === a.levelId) - LEVEL_ORDER.findIndex((l) => l.id === b.levelId));
+    return el('details', { class: `ranking-record${mine ? ' mine' : ''}`, 'data-ranking-profile': profile.id },
+      el('summary', { class: 'ranking-row campaign-row' }, el('span', { class: 'ranking-position' }, `#${position}`),
+        el('strong', {}, `${profile.name}${mine ? ' · ' + t('Você') : ''}`), this.rankingField('Nível', t(profile.rank)), this.rankingField('XP', String(profile.xp)),
+        this.rankingField('Concluídas', `${profile.completed.length}/20`), this.rankingField('Perfeitas', `${profile.perfect.length}/20`), el('span', { class: 'ranking-expand' }, t('Detalhes'))),
+      el('div', { class: 'campaign-details' }, el('p', { class: 'note' }, t('Soma das melhores pontuações: {n}', { n: profile.totalBestScore })),
+        ...levels.map((run) => el('details', { class: 'campaign-stage-detail' }, el('summary', {}, `${t(LEVELS[run.levelId!]!.name)} · ${run.score} / ${run.maxScore}${run.perfect ? ' ★' : ''}`), this.matchDetails(run)))));
   }
 
   pause(): void {
@@ -243,6 +311,8 @@ export class Screens {
       this.root.querySelector<HTMLInputElement>('#player-name')!.value = name;
       const hint = this.root.querySelector('[data-name-hint]');
       if (hint) hint.textContent = t('✔ Nome salvo: {name}. Agora jogue e faça pontos para aparecer aqui.', { name });
+      const identity = this.root.querySelector('.ranking-identity > summary');
+      if (identity) identity.textContent = `${t('Jogador: {name}', { name })} · ${t('Alterar nome')}`;
     } else form?.remove();
   }
 

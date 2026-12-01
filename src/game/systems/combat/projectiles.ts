@@ -38,26 +38,26 @@ export function updateProjectiles(ctx: SimContext, dt: number): void {
 
     const crate = state.crates.find((c) => c.alive && overlaps(rect, c));
     if (crate) {
-      if (p.owner === 'player') damageCrate(ctx, crate, p.damage);
+      if (p.owner === 'player') { state.stats.hits++; damageCrate(ctx, crate, p.damage); }
       stop(ctx, p); continue;
     }
     if (solids.some((s) => overlaps(rect, s))) { stop(ctx, p); continue; }
 
     const eggplant = state.eggplants.find((e) => e.health > 0 && e.phase !== 'warning' && overlaps(rect, { x: e.x - e.w / 2, y: e.y - e.h, w: e.w, h: e.h }));
-    if (eggplant) { if (p.owner === 'player') damageEggplant(ctx, eggplant, p.damage); stop(ctx, p); continue; }
+    if (eggplant) { if (p.owner === 'player') { state.stats.hits++; damageEggplant(ctx, eggplant, p.damage); } stop(ctx, p); continue; }
 
     const tent = state.tents.find((t) => t.phase === 'landed' && t.health > 0 && overlaps(rect, { x: t.x - t.w / 2, y: t.y - t.h, w: t.w, h: t.h }));
     if (tent) {
-      if (p.owner === 'player') damageTent(ctx, tent, p.damage);
+      if (p.owner === 'player') { state.stats.hits++; damageTent(ctx, tent, p.damage); }
       stop(ctx, p); continue;
     }
 
     if (p.owner === 'player') {
       const enemy = state.enemies.find((e) => e.alive && overlaps(rect, bodyRect(e)));
-      if (enemy) { damageEnemy(ctx, enemy, p.damage, p.ownerId); stop(ctx, p); continue; }
+      if (enemy) { state.stats.hits++; damageEnemy(ctx, enemy, p.damage, p.ownerId); stop(ctx, p); continue; }
       const boss = state.boss;
       if (boss.mode !== 'dormant' && boss.mode !== 'defeated' && overlaps(rect, bodyRect(boss))) {
-        damageBoss(ctx, p.damage); stop(ctx, p);
+        const before = boss.health; damageBoss(ctx, p.damage); if (boss.health < before) state.stats.hits++; stop(ctx, p);
       }
     } else {
       const player = state.players.find((pl) => pl.alive && overlaps(rect, bodyRect(pl)));

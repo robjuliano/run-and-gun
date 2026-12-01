@@ -54,6 +54,11 @@ export interface EggplantState {
 
 export type MatchStatus = 'playing' | 'victory' | 'defeat';
 
+export interface RunStats {
+  shots: number; hits: number; damageTaken: number; healing: number;
+  meleeKills: number; rangedKills: number; tentsEntered: number; tentsDestroyed: number; eggplantsDestroyed: number;
+}
+
 /** Estado completo e serializável (JSON) de uma partida. Não guarda nada de renderização. */
 export interface GameState {
   levelId: string; difficulty: DifficultyId; status: MatchStatus;
@@ -63,4 +68,5 @@ export interface GameState {
   tents: TentState[]; tentDrops: number; nextTentAt: number;
   eggplants: EggplantState[]; eggplantDrops: number; nextEggplantAt: number;
   spawned: string[]; openGates: number[]; arenaLocked: boolean;
+  stats: RunStats;
 }

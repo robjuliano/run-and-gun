@@ -38,6 +38,7 @@ export class Simulation {
       spawned: [], openGates: [], arenaLocked: false,
       tents: [], tentDrops: 0, nextTentAt: this.level.tents?.firstDrop ?? TENTS.firstDrop,
       eggplants: [], eggplantDrops: 0, nextEggplantAt: EGGPLANTS.firstDrop,
+      stats: { shots: 0, hits: 0, damageTaken: 0, healing: 0, meleeKills: 0, rangedKills: 0, tentsEntered: 0, tentsDestroyed: 0, eggplantsDestroyed: 0 },
     };
   }
 
@@ -45,7 +46,17 @@ export class Simulation {
     this.events = [];
     const state = this.state;
     if (state.status !== 'playing') return this.events;
-    const ctx: SimContext = { state, level: this.level, difficulty: DIFFICULTIES[state.difficulty], solids: this.level.solids, emit: (e) => this.events.push(e) };
+    const ctx: SimContext = { state, level: this.level, difficulty: DIFFICULTIES[state.difficulty], solids: this.level.solids, emit: (e) => {
+      this.events.push(e);
+      const stats = state.stats;
+      if (e.type === 'playerShot') stats.shots++;
+      if (e.type === 'playerDamaged') stats.damageTaken += e.amount;
+      if (e.type === 'pickup') stats.healing += e.heal;
+      if (e.type === 'enemyKilled') stats[e.kind === 'melee' ? 'meleeKills' : 'rangedKills']++;
+      if (e.type === 'tentEntered') stats.tentsEntered++;
+      if (e.type === 'tentDestroyed') stats.tentsDestroyed++;
+      if (e.type === 'eggplantDestroyed') stats.eggplantsDestroyed++;
+    } };
     if (!this.started && state.tick === 0) { this.started = true; for (const p of state.players) ctx.emit({ type: 'levelStart', playerId: p.id }); }
     state.tick += 1;
     state.time += dt;

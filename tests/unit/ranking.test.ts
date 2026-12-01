@@ -33,7 +33,7 @@ test('ranking: ordena por pontos, vitória e tempo, guarda no arquivo e limita a
     assert.deepEqual((await new Ranking(file).top()).map((e) => e.name), ['C', 'D', 'B', 'A']);
     for (let i = 0; i < KEEP; i++) await ranking.add(entry({ score: 10_000 }));
     assert.equal(await ranking.add(entry({ name: 'Z', score: 1 })), null);
-    assert.equal(JSON.parse(await readFile(file, 'utf8')).length, KEEP);
+    assert.equal(JSON.parse(await readFile(file, 'utf8')).legacy.length, KEEP);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
