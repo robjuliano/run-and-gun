@@ -17,14 +17,17 @@ import { Screens } from '../ui/screens';
 import { loadSettings, saveSettings, type Settings } from '../utils/settings';
 import { Progression } from '../systems/progression';
 import { getLanguage, setLanguage, languageLocale, t } from '../utils/i18n';
+import { FlightSimulation } from '../systems/flight';
+import { drawFlight } from '../render/flightRenderer';
 
-export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress' | 'playing' | 'paused' | 'result';
+export type Scene = 'menu' | 'select' | 'settings' | 'controls' | 'ranking' | 'campaign' | 'progress' | 'playing' | 'paused' | 'result' | 'flight-intro' | 'flight' | 'flight-result';
 const LOCAL_PLAYER = 'player-1';
 
 /** Gerencia as cenas e o laço principal. Existe um único requestAnimationFrame por aplicação. */
 export class App {
   scene: Scene = 'menu';
   sim: Simulation | null = null;
+  flight: FlightSimulation | null = null;
   readonly settings: Settings = loadSettings();
   readonly progression = new Progression();
   readonly input = new InputManager();
@@ -54,9 +57,10 @@ export class App {
     this.audio.setCharacter(getCharacter(this.settings.characterId));
     this.touchMode = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
     this.screens = new Screens(dom.ui, {
-      play: () => this.start(), restart: () => this.start(this.sim?.level.id), menu: () => this.toMenu(), resume: () => this.resume(),
+      play: () => this.start(), restart: () => this.flight ? this.launchFlight() : this.start(this.sim?.level.id), menu: () => this.toMenu(), resume: () => this.resume(),
       chooseLevel: (id) => { if (this.progression.select(id)) this.start(id); },
-      nextLevel: () => { const next = LEVEL_ORDER[LEVEL_ORDER.findIndex((l) => l.id === this.sim?.level.id) + 1]; if (this.sim?.state.status === 'victory' && next && this.progression.select(next.id)) this.start(next.id); },
+      nextLevel: () => this.beginFlight(),
+      launchFlight: () => this.launchFlight(), landFlight: () => { if (this.flight?.state.status === 'victory') this.start(this.flight.destination); },
       open: (name) => this.open(name),
       selectCharacter: (id) => { this.changeSettings({ characterId: id }); this.audio.setCharacter(getCharacter(id)); this.audio.voice('select'); this.open('select'); },
       changeSettings: (patch) => this.changeSettings(patch),
@@ -65,7 +69,7 @@ export class App {
       retryRanking: () => this.submitResult(),
       uiSound: () => { this.audio.unlock(); this.audio.sfx('ui'); },
     });
-    bindInput(this.input, dom.touch, () => this.scene === 'playing');
+    bindInput(this.input, dom.touch, () => this.scene === 'playing' || this.scene === 'flight');
     this.bindWindow();
     this.toMenu();
     requestAnimationFrame((t) => this.frame(t));
@@ -75,13 +79,13 @@ export class App {
     for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => this.audio.unlock(), { capture: true });
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape' || e.repeat) return;
-      if (this.scene === 'playing') this.pause();
+      if (this.scene === 'playing' || this.scene === 'flight') this.pause();
       else if (this.scene === 'paused') this.resume();
-      else if (['select', 'settings', 'controls', 'ranking', 'campaign', 'progress'].includes(this.scene)) this.toMenu();
+      else if (['select', 'settings', 'controls', 'ranking', 'campaign', 'progress', 'flight-intro', 'flight-result'].includes(this.scene)) this.toMenu();
     });
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !this.touchMode) { this.touchMode = true; this.syncControls(); } });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { if (this.scene === 'playing') this.pause(); this.audio.suspend(); }
+      if (document.hidden) { if (this.scene === 'playing' || this.scene === 'flight') this.pause(); this.audio.suspend(); }
       else this.audio.resume();
     });
     this.dom.pause.addEventListener('click', () => this.pause());
@@ -89,7 +93,7 @@ export class App {
     const orientation = () => {
       const show = this.touchMode && innerHeight > innerWidth && !skipped;
       this.dom.rotate.classList.toggle('hidden', !show);
-      if (show && this.scene === 'playing') this.pause();
+      if (show && (this.scene === 'playing' || this.scene === 'flight')) this.pause();
     };
     this.dom.rotate.querySelector('button')!.addEventListener('click', () => { skipped = true; orientation(); });
     window.addEventListener('resize', orientation);
@@ -120,15 +124,23 @@ export class App {
   }
 
   private syncControls(): void {
-    const playing = this.scene === 'playing';
+    const playing = this.scene === 'playing' || this.scene === 'flight';
     this.dom.touch.classList.toggle('hidden', !(playing && this.touchMode));
     this.dom.pause.classList.toggle('hidden', !playing);
+    this.translateControls();
+    if (this.flight) {
+      const up = this.dom.touch.querySelector<HTMLElement>('[data-btn="jump"]')!;
+      up.textContent = '▲'; up.setAttribute('aria-label', t('Subir'));
+      this.dom.touch.querySelector('[data-btn="crouch"]')?.setAttribute('aria-label', t('Descer'));
+      this.dom.touch.querySelector('[data-btn="interact"]')?.classList.add('hidden');
+    }
   }
 
   private setScene(scene: Scene): void { this.scene = scene; this.input.clear(); this.syncControls(); }
 
   toMenu(): void {
     this.sim = null;
+    this.flight = null;
     this.renderer.reset();
     this.setScene('menu');
     this.audio.stopVoices();
@@ -178,6 +190,7 @@ export class App {
 
   start(levelId = this.progression.data.selectedLevel): void {
     if (!this.progression.select(levelId)) return;
+    this.flight = null;
     const character = getCharacter(this.settings.characterId);
     this.sim = new Simulation({ levelId, players: [{ id: LOCAL_PLAYER, characterId: character.id }], seed: (Date.now() % 100000) + 1 });
     this.audio.setCharacter(character);
@@ -191,7 +204,7 @@ export class App {
   }
 
   pause(): void {
-    if (this.scene !== 'playing') return;
+    if (this.scene !== 'playing' && this.scene !== 'flight') return;
     this.setScene('paused');
     this.audio.stopVoices();
     this.screens.pause();
@@ -200,7 +213,22 @@ export class App {
   resume(): void {
     if (this.scene !== 'paused') return;
     this.screens.hide();
-    this.setScene('playing');
+    this.setScene(this.flight ? 'flight' : 'playing');
+  }
+
+  private beginFlight(): void {
+    const index = LEVEL_ORDER.findIndex((l) => l.id === this.sim?.level.id), next = LEVEL_ORDER[index + 1];
+    if (this.sim?.state.status !== 'victory' || !next) return;
+    this.flight = new FlightSimulation(next.id, index + 1, Date.now());
+    this.audio.stopVoices(); this.audio.playMusic(null);
+    this.setScene('flight-intro'); this.screens.flightIntro(index + 1, next.name);
+  }
+
+  private launchFlight(): void {
+    if (!this.flight) return;
+    this.flight = new FlightSimulation(this.flight.destination, this.flight.route, Date.now());
+    this.accumulator = 0; this.screens.hide(); this.setScene('flight');
+    this.audio.resume(); this.audio.playMusic('level');
   }
 
   private handle(event: GameEvent): void {
@@ -219,6 +247,18 @@ export class App {
 
   /** Avança a simulação em passos fixos. */
   advance(seconds: number): void {
+    if (this.scene === 'flight' && this.flight) {
+      this.accumulator = Math.min(this.accumulator + seconds, FIXED_STEP * 5 * this.speed);
+      while (this.accumulator >= FIXED_STEP && this.scene === 'flight') {
+        this.accumulator -= FIXED_STEP;
+        for (const sound of this.flight.step(this.input.sample(), FIXED_STEP)) this.audio.sfx(sound);
+        if (this.flight.state.status !== 'playing') {
+          this.audio.playMusic(null); this.setScene('flight-result');
+          this.screens.flightResult(this.flight.state, LEVELS[this.flight.destination]!.name);
+        }
+      }
+      return;
+    }
     const sim = this.sim;
     if (!sim || this.scene !== 'playing') return;
     this.accumulator = Math.min(this.accumulator + seconds, FIXED_STEP * 5 * this.speed);
@@ -239,7 +279,8 @@ export class App {
     const delta = this.last ? Math.min(0.1, (time - this.last) / 1000) : 0;
     this.last = time;
     this.advance(delta * this.speed);
-    if (this.sim) {
+    if (this.flight) drawFlight(this.dom.canvas, this.flight, getCharacter(this.settings.characterId).name);
+    else if (this.sim) {
       const local = this.sim.state.players.find((p) => p.id === LOCAL_PLAYER)!;
       const interact = this.dom.touch.querySelector<HTMLButtonElement>('[data-btn="interact"]')!;
       interact.classList.toggle('hidden', !local.alive || (!local.tentId && !nearbyTent(this.sim.state, local)));

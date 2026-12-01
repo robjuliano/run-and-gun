@@ -89,6 +89,19 @@ normal. Quatro tiros de 10 de dano a destroem, tanto no ar quanto no chão. Dest
 a máxima fixa por fase. A primeira fase tem até uma queda; a última, até cinco. No chão, ela desaparece após
 sete segundos. O abrigo da barraca protege o jogador desse dano.
 
+## Missões aéreas
+Depois de vencer uma fase, **Próxima fase** leva a uma missão aérea antes do próximo mapa: são 19 rotas entre
+as 20 fases. O avião é visto de cima, com tiros para o topo, inimigos e berinjelas entrando pela parte superior,
+cenário com rolagem vertical e cinco paletas. As rotas finais têm mais inimigos e maior velocidade.
+
+Sobreviva por 30 segundos com 3 vidas. Use WASD/setas para voar e Espaço para atirar; no celular, ▲/▼ e ◀/▶
+movem o avião e FOGO dispara. ESC ou o botão de pausa interrompem a missão. Se for abatido, tente novamente
+sem perder a vitória terrestre. Ao vencer, **Pousar e continuar** inicia a próxima fase com vida normal.
+
+O voo tem pontuação própria: 100 por avião e 150 por berinjela destruída. Essa pontuação aparece no resultado
+da missão, sem adicionar XP ou alterar ranking, máximas e conquistas das 20 fases terrestres. A última fase
+encerra a campanha sem uma nova missão aérea. Mapas já liberados continuam acessíveis pelo menu Campanha.
+
 ## Ranking
 Compartilhado entre todos que jogam no mesmo servidor. O jogador informa o nome uma vez (no fim da partida ou
 no menu Ranking) e as partidas seguintes com pelo menos 1 ponto entram sozinhas.

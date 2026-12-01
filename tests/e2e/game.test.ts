@@ -285,7 +285,22 @@ test('campanha e níveis: bloqueios, próxima fase, máxima, XP e persistência'
   const xp = await page.evaluate(() => window.__game!.progression.data.xp);
   assert.ok(xp > 0);
   await shot(page, 'vitoria-progressao');
-  await click(page, 'next-level'); assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
+  await click(page, 'next-level'); await screen(page, 'flight-intro');
+  await click(page, 'launch-flight');
+  await page.waitForFunction(() => window.__game!.scene === 'flight');
+  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(150); await page.keyboard.up('ArrowUp');
+  assert.ok(await page.evaluate(() => window.__game!.flight!.state.y < 218));
+  await page.keyboard.down('Space'); await page.waitForTimeout(150); await page.keyboard.up('Space');
+  assert.ok(await page.evaluate(() => window.__game!.flight!.state.bullets.some((b) => !b.hostile)));
+  await shot(page, 'missao-aerea');
+  await page.keyboard.press('Escape'); await screen(page, 'pause');
+  const flightTime = await page.evaluate(() => window.__game!.flight!.state.time);
+  await page.waitForTimeout(100); assert.equal(await page.evaluate(() => window.__game!.flight!.state.time), flightTime);
+  await click(page, 'resume');
+  await page.evaluate(() => { window.__game!.flight!.state.time = 29.99; window.__game!.flight!.state.invulnerable = 1; });
+  await screen(page, 'flight-victory');
+  assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+  await click(page, 'land-flight'); assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
   await page.keyboard.press('Escape'); await click(page, 'restart');
   assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
   await page.reload(); await page.waitForSelector('body[data-ready]');
@@ -321,10 +336,51 @@ test('cenários distintos e BEARD OF MAYHEM somente após máxima em todas as 20
   }, { score: maximumScore(LEVEL_ORDER[19]!) - timeBonus(LEVEL_ORDER[19]!, 90), kills: LEVEL_ORDER[19]!.spawns.length });
   await screen(page, 'victory');
   assert.equal(await page.locator('[data-player-rank] h2').textContent(), 'BEARD OF MAYHEM');
+  assert.equal(await page.locator('[data-action="next-level"]').count(), 0);
   await page.reload(); await page.waitForSelector('body[data-ready]');
   await click(page, 'progress'); await screen(page, 'progress');
   assert.equal(await page.locator('[data-player-rank] h2').textContent(), 'BEARD OF MAYHEM');
   await shot(page, 'beard-of-mayhem'); await page.context().close();
+});
+
+test('missão aérea: derrota, nova tentativa, toque, pausa e pouso sem duplicar progresso', async () => {
+  const page = await open({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, '&touch');
+  await page.selectOption('[data-language]', 'en'); await click(page, 'play');
+  await finishRankingRun(page); await screen(page, 'victory');
+  const xp = await page.evaluate(() => window.__game!.progression.data.xp);
+  await click(page, 'next-level'); await screen(page, 'flight-intro');
+  assert.ok((await page.locator('.flight-brief').textContent())?.includes('Fly, shoot'));
+  await shot(page, 'voo-mobile-instrucoes'); await click(page, 'launch-flight');
+  await page.waitForFunction(() => window.__game!.scene === 'flight');
+  assert.equal(await page.locator('[data-btn="jump"]').getAttribute('aria-label'), 'Move up');
+  assert.equal(await page.locator('[data-btn="interact"]').isVisible(), false);
+  for (const button of ['jump', 'right', 'fire']) await page.locator(`[data-btn="${button}"]`).dispatchEvent('pointerdown', { pointerId: 3 + button.length, pointerType: 'touch' });
+  await page.waitForTimeout(200);
+  for (const button of ['jump', 'right', 'fire']) await page.locator(`[data-btn="${button}"]`).dispatchEvent('pointerup', { pointerId: 3 + button.length, pointerType: 'touch' });
+  assert.ok(await page.evaluate(() => { const s = window.__game!.flight!.state; return s.x > 240 && s.y < 218 && s.bullets.length > 0; }));
+  await page.locator('#pause-btn').click(); await screen(page, 'pause');
+  await click(page, 'restart'); await page.waitForFunction(() => window.__game!.scene === 'flight');
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state; s.health = 1;
+    s.targets.push({ x: s.x, y: s.y, hp: 2, kind: 'plane', phase: 0, fired: true });
+  });
+  await screen(page, 'flight-defeat');
+  assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+  await click(page, 'retry-flight'); await page.waitForFunction(() => window.__game!.scene === 'flight');
+  assert.equal(await page.evaluate(() => window.__game!.flight!.state.health), 3);
+  await page.evaluate(() => {
+    const s = window.__game!.flight!.state; s.time = 10; s.spawnAt = 50;
+    s.targets.push({ x: 200, y: 60, hp: 2, kind: 'plane', phase: 0, fired: true }, { x: 300, y: 90, hp: 2, kind: 'eggplant', phase: 0, fired: true });
+  });
+  await shot(page, 'voo-mobile-combate');
+  await page.evaluate(() => { window.__game!.flight!.state.time = 29.99; window.__game!.flight!.state.invulnerable = 1; });
+  await screen(page, 'flight-victory'); await click(page, 'land-flight');
+  assert.equal(await page.evaluate(() => window.__game!.sim!.level.id), 'level-2');
+  assert.equal(await page.evaluate(() => window.__game!.flight), null);
+  assert.equal(await page.locator('[data-btn="jump"]').getAttribute('aria-label'), 'Jump');
+  assert.equal(await page.evaluate(() => window.__game!.progression.data.xp), xp);
+  await page.context().close();
 });
 
 test('berinjela gigante: causa dano na queda e no contato, tiros destroem', async () => {
